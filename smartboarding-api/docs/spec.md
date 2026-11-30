@@ -228,8 +228,12 @@ Contextos (`<contexto>`): `user`, `route`, `institution`, `vehicle`, `stop`, `li
   um motivo (`400 REASON_REQUIRED` sem ele). O motivo vira o corpo de uma notificação enviada a
   todos os alunos da rota — não é opcional: quem depende do transporte precisa saber da mudança.
   A decisão manual **vence a varredura** no mesmo dia (`daily_lists.manual_override`): sem isso,
-  reabrir depois do `closeTime` durava até o próximo tique. Lista de dia passado fecha mesmo com
-  override — o dia do admin acabou.
+  reabrir depois do `closeTime` durava até o próximo tique. Com o override, o aluno também
+  volta a entrar e sair depois do `closeTime` (RN3) — a reabertura vale até a varredura fechar a
+  lista do dia. Lista de dia passado fecha mesmo com override — o dia do admin acabou.
+  **Criar** a lista de hoje (`POST /api/lists`) depois do `closeTime` da rota é o mesmo caso:
+  abertura fora do horário — exige `reason`, marca `manual_override` e avisa a rota ("Lista
+  aberta fora do horário"). Antes do horário, ou para outra data, a criação não pede motivo.
 - **RN26** — O `ADMIN` pode incluir um aluno na lista **mesmo fechada**
   (`POST /api/lists/{id}/entries/admin`), porque às vezes ele realmente vai embarcar. A inclusão
   pode gerar uma **advertência** ao aluno — colocar o nome no prazo é responsabilidade dele —, mas
@@ -238,7 +242,8 @@ Contextos (`<contexto>`): `user`, `route`, `institution`, `vehicle`, `stop`, `li
   (`GET /api/warnings/me`); o admin vê todas e pode remover as aplicadas por engano.
   `list_entries.added_by_admin` marca a origem da inscrição ativa; se o próprio aluno reentra
   depois (mesmo numa entrada que o admin tinha aberto antes), o flag volta a `false` — quem agiu
-  agora foi ele, não mais uma inclusão alheia.
+  agora foi ele, não mais uma inclusão alheia. Incluir alguém numa lista **fechada** recalcula
+  o relatório dela (RN8), e o aluno aparece marcado como incluído pelo admin.
 - **RN19** — Editar qualquer regra de uma rota (horário de fechamento, instituições vinculadas,
   paradas, veículos) dispara uma notificação automática pros usuários vinculados àquela rota —
   texto gerado pelo sistema, não pelo admin.
@@ -247,7 +252,9 @@ Contextos (`<contexto>`): `user`, `route`, `institution`, `vehicle`, `stop`, `li
 
 - **RN16** — `Vehicle` (tipo, capacidade) é cadastrado pelo `ADMIN`, vinculado a uma rota — uma
   rota pode ter vários veículos disponíveis. No fechamento da lista, o relatório calcula e
-  persiste o(s) veículo(s) proposto(s), por um algoritmo guloso:
+  persiste o(s) veículo(s) proposto(s). A demanda é de **assentos no sentido mais cheio**, não o
+  total de inscritos: `ROUND_TRIP + max(TO_CAMPUS, FROM_CAMPUS)` (`SeatDemand`) — quem só vai e
+  quem só volta não ocupam o mesmo trecho. A frota é escolhida por um algoritmo guloso:
   1. Ordena os veículos da rota por capacidade decrescente.
   2. Aloca o de maior capacidade primeiro, até o limite dele.
   3. Se sobrar gente, busca entre os veículos restantes o de **menor** capacidade que ainda cubra
@@ -266,7 +273,8 @@ Contextos (`<contexto>`): `user`, `route`, `institution`, `vehicle`, `stop`, `li
   notificação FCM aos inscritos.
 - **RN3** — Entrar/sair de uma lista só é permitido com `status=OPEN`, **na lista de hoje e antes
   do `closeTime` da rota** (as três condições são checadas no use case, não só a flag) — fora disso, erro
-  `LIST_CLOSED`.
+  `LIST_CLOSED`. Exceção: lista reaberta ou criada pelo admin fora do horário (`manual_override`,
+  RN24) dispensa só o `closeTime`; status e data continuam valendo.
 - **RN4** — Uma inscrição por (usuário, lista) — reentrar numa lista onde o usuário já tem
   inscrição **reativa** o registro existente (idempotente, não gera conflito) e atualiza o
   `tripType` se vier diferente.
@@ -298,9 +306,14 @@ Contextos (`<contexto>`): `user`, `route`, `institution`, `vehicle`, `stop`, `li
 
 ### 4.5 Relatórios
 
-- **RN8** — Relatório é gerado automaticamente no fechamento da lista, é imutável (sem endpoint
-  de edição) e traz o snapshot dos inscritos ativos + o(s) veículo(s) proposto(s) (§4.3).
-- **RN17** — `ADMIN` vê o histórico completo, paginado. `STUDENT` só vê relatórios dos últimos 7
+- **RN8** — Todo fechamento (varredura ou manual) **gera ou recalcula** o relatório da lista, e a
+  inclusão pelo admin numa lista fechada também recalcula (RN26). É sempre o **mesmo registro**
+  (um relatório por lista): totais, snapshot dos inscritos ativos e veículo(s) proposto(s) (§4.3)
+  são refeitos do zero e `generatedAt` passa a ser a hora do recálculo. Não há endpoint de edição
+  manual. Falha ao gerar o relatório é registrada no log e não desfaz o fechamento nem a inclusão.
+- **RN17** — `ADMIN` vê o histórico completo, paginado, ordenado pela **data da lista** (mais
+  recente primeiro; empate pelo nome da rota) — não por `generatedAt`, senão um relatório
+  recalculado pularia para o topo. `STUDENT` só vê relatórios dos últimos 7
   dias — o filtro é aplicado no backend, não é opcional via query param.
 
 ### 4.6 Notificações
@@ -498,7 +511,8 @@ Contextos (`<contexto>`): `user`, `route`, `institution`, `vehicle`, `stop`, `li
 | POST | `/api/lists/{id}/entries` | Autenticado | `{tripType?}` (default `ROUND_TRIP`) | `201 EntryResponse` | `400 LIST_CLOSED`, `404`, `403 ACCOUNT_EXPIRED` |
 | DELETE | `/api/lists/{id}/entries` | Autenticado | — | `{success:true}` | `400 LIST_CLOSED`, `404` |
 | GET | `/api/lists/{id}/entries` | Autenticado | — | `EntryResponse[]` | `404` |
-| GET | `/api/reports` | Autenticado | `?page&size` (filtro de 7 dias server-side se `STUDENT`) | `Page<ReportSummaryResponse>` | — |
+| POST | `/api/lists` | ADMIN | `{routeId, date, reason?}` (`reason` obrigatório para a lista de hoje depois do `closeTime`) | `201 ListResponse` | `400 REASON_REQUIRED`, `404`, `409 LIST_ALREADY_EXISTS` |
+| GET | `/api/reports` | Autenticado | `?page&size` (filtro de 7 dias server-side se `STUDENT`; padrão: data da lista desc, nome da rota asc) | `Page<ReportSummaryResponse>` | — |
 | GET | `/api/reports/{id}` | ADMIN | — | `ReportDetailResponse` | `404` |
 | POST | `/api/notifications` | ADMIN | `{title, body, imageUrl?, scope, routeId?}` | `Notification` | `400 VALIDATION_ERROR` |
 | POST | `/api/notifications/upload-image` | ADMIN | multipart | `{imageUrl}` | — |
@@ -599,7 +613,8 @@ comportamento.
   `route_members`, não da instituição. `GET /api/lists/today` filtra pelas rotas do aluno, e
   `POST /entries` recusa lista de outra rota (`400 ROUTE_NOT_ALLOWED`) — filtrar só na listagem
   deixaria a API aceitando um POST direto.
-- **RN16 — veículo proposto.** Algoritmo guloso em `VehicleAllocator`, aplicado no fechamento e
+- **RN16 — veículo proposto.** Algoritmo guloso em `VehicleAllocator` sobre a demanda do sentido
+  mais cheio (`SeatDemand`), aplicado no fechamento e
   persistido em `reports.proposed_vehicles` / `reports.capacity_shortfall`. Capacidade **não** é
   teto de inscrição: é o que decide o transporte depois que o total de confirmados é conhecido.
 - **RN18 — `openTime`/`closeTime` por rota**, editáveis, com varredura periódica de 5 min que

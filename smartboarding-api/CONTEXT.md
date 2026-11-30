@@ -61,7 +61,8 @@ Representa a inscrição de um estudante em uma lista do dia.
 **Constraint:** `UNIQUE(user_id, daily_list_id)` — uma inscrição por estudante por lista.
 
 ### Report (Relatório)
-Snapshot imutável gerado no momento do fechamento da lista (16:00).
+Snapshot gerado no fechamento da lista (no `closeTime` da rota ou manual) e recalculado, no
+mesmo registro, a cada novo fechamento ou inclusão pelo admin numa lista fechada. Sem edição manual.
 
 | Campo | Tipo | Descrição |
 |-------|------|-----------|

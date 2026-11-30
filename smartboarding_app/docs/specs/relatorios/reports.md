@@ -11,7 +11,7 @@ comparecimento (`GET /lists/my-attendance`), não o relatório operacional do ad
 
 ## Dados & contrato
 
-- Lista: `GET /api/reports?page&size&sort=generatedAt,desc` — o backend já filtra pra 7 dias se
+- Lista: `GET /api/reports?page&size` (o backend ordena pela data da lista, mais recente primeiro) — o backend já filtra pra 7 dias se
   quem pede é `STUDENT`; `ADMIN` vê tudo.
 - Detalhe: `GET /api/reports/{id}` (só `ADMIN`) — snapshot completo + veículo(s) proposto(s).
 
