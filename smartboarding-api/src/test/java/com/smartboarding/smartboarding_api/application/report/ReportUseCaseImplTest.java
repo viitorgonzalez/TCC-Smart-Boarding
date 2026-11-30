@@ -39,6 +39,9 @@ import static org.mockito.Mockito.when;
 class ReportUseCaseImplTest {
 
     private static final UUID ROUTE = UUID.randomUUID();
+    private static final java.time.ZoneId ZONE = java.time.ZoneId.of("America/Sao_Paulo");
+    private static final java.time.Clock CLOCK = java.time.Clock.fixed(
+            java.time.LocalDateTime.of(2026, 10, 14, 23, 0).atZone(ZONE).toInstant(), ZONE);
 
     @Mock ReportRepositoryPort reportRepository;
     @Mock ListEntryRepositoryPort listEntryRepository;
@@ -50,7 +53,7 @@ class ReportUseCaseImplTest {
     @BeforeEach
     void setUp() {
         useCase = new ReportUseCaseImpl(reportRepository, listEntryRepository,
-                new ObjectMapper(), vehicleRepository);
+                new ObjectMapper(), vehicleRepository, CLOCK);
         dailyList = DailyList.builder()
                 .id(UUID.randomUUID())
                 .route(Route.builder().id(ROUTE).name("Rota Universitária").build())
@@ -123,16 +126,49 @@ class ReportUseCaseImplTest {
         assertThat(report.getCapacityShortfall()).isZero();
     }
 
+    private Report relatorioExistente(int total, int shortfall, String snapshot) {
+        Report existente = Report.builder().id(UUID.randomUUID()).dailyList(dailyList)
+                .totalEntries(total).capacityShortfall(shortfall).snapshotData(snapshot)
+                .generatedAt(java.time.LocalDateTime.of(2026, 10, 13, 16, 0)).build();
+        when(reportRepository.findByDailyListId(dailyList.getId())).thenReturn(Optional.of(existente));
+        return existente;
+    }
+
     @Test
-    void listaJaComRelatorioDevolveOOriginalSemRegravar() {
-        Report original = Report.builder().id(UUID.randomUUID()).totalEntries(7).build();
-        when(reportRepository.findByDailyListId(dailyList.getId())).thenReturn(Optional.of(original));
+    void recalculoAtualizaOMesmoRegistro() {
+        Report existente = relatorioExistente(1, 0, "[{\"fullName\":\"Ana\"}]");
+        inscritos(entry("Ana", TripType.ROUND_TRIP), entry("Bia", TripType.TO_CAMPUS, true));
 
         Report report = useCase.execute(dailyList);
 
-        assertThat(report).isSameAs(original);
-        verify(reportRepository, never()).save(any());
-        verify(listEntryRepository, never()).findAllByDailyListIdAndIsActiveTrue(any());
+        assertThat(report).isSameAs(existente);
+        assertThat(report.getId()).isEqualTo(existente.getId());
+        assertThat(report.getTotalEntries()).isEqualTo(2);
+        assertThat(report.getSnapshotData()).contains("Ana").contains("Bia");
+        assertThat(report.getSnapshotData()).contains("\"addedByAdmin\":\"true\"");
+        verify(reportRepository).save(existente);
+    }
+
+    @Test
+    void recalculoNaoSomaComOValorAntigo() {
+        relatorioExistente(5, 3, "[]");
+        frota(vehicle("Van 01", 15));
+        inscritos(entry("Ana", TripType.ROUND_TRIP), entry("Bia", TripType.ROUND_TRIP));
+
+        Report report = useCase.execute(dailyList);
+
+        assertThat(report.getTotalEntries()).isEqualTo(2);
+        assertThat(report.getCapacityShortfall()).isZero();
+        assertThat(report.getProposedVehicles()).contains("Van 01");
+    }
+
+    @Test
+    void recalculoAtualizaGeradoEm() {
+        relatorioExistente(1, 0, "[]");
+
+        Report report = useCase.execute(dailyList);
+
+        assertThat(report.getGeneratedAt()).isEqualTo(java.time.LocalDateTime.now(CLOCK));
     }
 
     @Test
