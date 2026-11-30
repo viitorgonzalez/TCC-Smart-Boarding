@@ -20,6 +20,7 @@ void main() {
       myTripTime: tempo,
       closeTime: null,
       totalEntries: 3,
+      acceptingEntries: true,
     ),
     isEnrolled: inscrito,
   );

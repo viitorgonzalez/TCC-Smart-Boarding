@@ -179,7 +179,10 @@ class StudentListCard extends StatelessWidget {
           if (acceptingChanges) ...[
             if (hasCloseTime) ...[
               const SizedBox(height: 18),
-              CloseCountdown(closeTime: list.closeTime),
+              CloseCountdown(
+                closeTime: list.closeTime,
+                openedOutsideHours: list.openedOutsideHours,
+              ),
             ],
             const SizedBox(height: 18),
             if (item.isEnrolled)

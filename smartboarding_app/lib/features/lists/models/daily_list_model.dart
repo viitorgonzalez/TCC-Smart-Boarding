@@ -1,3 +1,4 @@
+import '../../../core/utils/app_clock.dart';
 import '../../../core/utils/date_format.dart';
 
 class DailyList {
@@ -27,6 +28,15 @@ class DailyList {
 
   final MyTripTime? myTripTime;
 
+  /// Se a API diz que a lista aceita entrada agora (`acceptingEntries`, a
+  /// mesma regra que recusa a inscrição). Ausente na resposta, vale `false`.
+  final bool acceptingEntries;
+
+  /// Hora de Brasília em que a resposta chegou. Distingue a lista aberta
+  /// pelo admin fora do horário (já vencida ao chegar) da lista normal que
+  /// vence com a tela aberta.
+  final DateTime? fetchedAt;
+
   const DailyList({
     required this.id,
     required this.routeId,
@@ -44,6 +54,8 @@ class DailyList {
     this.proposedVehicles = const [],
     this.capacityShortfall = 0,
     this.stops = const [],
+    this.acceptingEntries = false,
+    this.fetchedAt,
   });
 
   factory DailyList.fromJson(Map<String, dynamic> json) {
@@ -74,14 +86,27 @@ class DailyList {
       myTripTime: json['myTripTime'] == null
           ? null
           : MyTripTime.fromJson(json['myTripTime'] as Map<String, dynamic>),
+      acceptingEntries: json['acceptingEntries'] as bool? ?? false,
+      fetchedAt: brazilTimeFromUtc(relogioDoApp.now()),
     );
   }
 
   bool get isOpen => status == 'OPEN';
 
+  /// Aberta pelo admin fora do horário (reaberta ou criada depois do
+  /// fechamento, monografia 4.7.1): a API aceitava mesmo com o horário já
+  /// vencido quando a resposta chegou. Vale até o fim do dia.
+  bool get openedOutsideHours =>
+      acceptingEntries &&
+      fetchedAt != null &&
+      parseTimeOfDay(closeTime) != null &&
+      timeUntilListClose(closeTime, fetchedAt) == null;
+
+  /// Quem decide é a API. O app só encerra sozinho, ao vivo, a lista normal
+  /// cujo horário passa com a tela aberta; nunca reabre o que a API fechou.
   bool get acceptsChanges {
-    if (!isOpen) return false;
-    if (parseTimeOfDay(closeTime) == null) return true;
+    if (!isOpen || !acceptingEntries) return false;
+    if (openedOutsideHours || parseTimeOfDay(closeTime) == null) return true;
     return timeUntilListClose(closeTime) != null;
   }
 }

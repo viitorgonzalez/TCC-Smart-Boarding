@@ -1,45 +1,84 @@
+import 'package:clock/clock.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smartboarding_app/core/utils/app_clock.dart';
 import 'package:smartboarding_app/features/lists/models/daily_list_model.dart';
 
-DailyList lista({required String status, String? closeTime}) =>
-    DailyList.fromJson({
-      'id': 'lista-1',
-      'routeId': 'rota-1',
-      'routeName': 'Rota Universitária',
-      'date': '2026-09-12',
-      'status': status,
-      'closeTime': closeTime,
-      'totalEntries': 0,
-    });
+import '../flutter_test_config.dart';
+
+// Quem decide se a lista aceita entrada é a API (`acceptingEntries`, a mesma
+// regra que recusa a inscrição). O app só encerra sozinho, ao vivo, a lista
+// normal cujo horário passa com a tela aberta. Relógio da suíte: 10:00.
+DailyList lista({
+  String status = 'OPEN',
+  String? closeTime,
+  bool? acceptingEntries,
+}) => DailyList.fromJson({
+  'id': 'lista-1',
+  'routeId': 'rota-1',
+  'routeName': 'Rota Universitária',
+  'date': '2026-10-14',
+  'status': status,
+  'closeTime': closeTime,
+  'totalEntries': 0,
+  'acceptingEntries': ?acceptingEntries,
+});
+
+void avancarRelogio(Duration quanto) {
+  relogioDoApp = Clock.fixed(instanteFixoDosTestes.add(quanto));
+  addTearDown(() => relogioDoApp = Clock.fixed(instanteFixoDosTestes));
+}
 
 void main() {
-  test('lista fechada não aceita mudança', () {
+  test('campoDaApiDecide', () {
     expect(
-      lista(status: 'CLOSED', closeTime: '23:59:00').acceptsChanges,
+      lista(closeTime: '23:59:00', acceptingEntries: false).acceptsChanges,
       isFalse,
     );
-    expect(lista(status: 'CLOSED').acceptsChanges, isFalse);
-  });
-
-  test('lista aberta dentro do horário aceita', () {
-    expect(lista(status: 'OPEN', closeTime: '23:59:00').acceptsChanges, isTrue);
-  });
-
-  test('sem horário de fechamento vale o status', () {
-    expect(lista(status: 'OPEN').acceptsChanges, isTrue);
-    expect(lista(status: 'OPEN', closeTime: '').acceptsChanges, isTrue);
-  });
-
-  test('horário vencido não aceita, mesmo com status OPEN', () {
+    // Aberta pelo admin fora do horário: o closeTime vencido não barra.
     expect(
-      lista(status: 'OPEN', closeTime: '00:00:00').acceptsChanges,
+      lista(closeTime: '00:00:00', acceptingEntries: true).acceptsChanges,
+      isTrue,
+    );
+  });
+
+  test('semCampoFalhaFechado', () {
+    expect(lista(closeTime: '23:59:00').acceptsChanges, isFalse);
+  });
+
+  test('lista fechada não aceita, mesmo com o campo verdadeiro', () {
+    expect(
+      lista(status: 'CLOSED', acceptingEntries: true).acceptsChanges,
       isFalse,
     );
+  });
+
+  test('listaNormalEncerraAoPassarDoHorario', () {
+    final l = lista(closeTime: '10:30:00', acceptingEntries: true);
+    expect(l.acceptsChanges, isTrue);
+    expect(l.openedOutsideHours, isFalse);
+
+    avancarRelogio(const Duration(minutes: 31));
+
+    expect(l.acceptsChanges, isFalse);
+  });
+
+  test('reabertaNaoEncerraPeloHorario', () {
+    final l = lista(closeTime: '09:00:00', acceptingEntries: true);
+
+    expect(l.openedOutsideHours, isTrue);
+    avancarRelogio(const Duration(hours: 5));
+    expect(l.acceptsChanges, isTrue);
+  });
+
+  test('sem horário de fechamento vale o campo', () {
+    expect(lista(acceptingEntries: true).acceptsChanges, isTrue);
+    expect(lista(closeTime: '', acceptingEntries: true).acceptsChanges, isTrue);
+    expect(lista(acceptingEntries: true).openedOutsideHours, isFalse);
   });
 
   test('horário inválido não derruba o parsing', () {
     expect(
-      lista(status: 'OPEN', closeTime: 'nao-e-hora').acceptsChanges,
+      lista(closeTime: 'nao-e-hora', acceptingEntries: true).acceptsChanges,
       isTrue,
     );
   });
