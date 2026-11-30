@@ -3,15 +3,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:smartboarding_app/core/providers/auth_provider.dart';
 import 'package:smartboarding_app/core/widgets/app_card.dart';
+import 'package:smartboarding_app/features/home/my_route_screen.dart';
 import 'package:smartboarding_app/features/home/student_home_screen.dart';
 import 'package:smartboarding_app/features/lists/providers/student_list_provider.dart';
 import 'package:smartboarding_app/features/lists/services/list_service.dart';
 import 'package:smartboarding_app/features/membership/providers/membership_provider.dart';
 import 'package:smartboarding_app/features/profile/providers/me_provider.dart';
+import 'package:smartboarding_app/features/profile/screens/profile_screen.dart';
 
 import '../support/fake_http.dart';
 
-Future<void> abrirHome(WidgetTester tester, {bool comLista = true}) async {
+Future<void> abrirHome(
+  WidgetTester tester, {
+  bool comLista = true,
+  bool enrolled = true,
+}) async {
   final http = await installFakeHttp(token: 'jwt-de-teste');
   http.on(
     'GET',
@@ -42,7 +48,7 @@ Future<void> abrirHome(WidgetTester tester, {bool comLista = true}) async {
                 'date': '2026-10-14',
                 'status': 'CLOSED',
                 'totalEntries': 7,
-                'enrolled': true,
+                'enrolled': enrolled,
                 'closeTime': '19:00:00',
               },
             ]
@@ -72,18 +78,21 @@ Future<void> abrirHome(WidgetTester tester, {bool comLista = true}) async {
   await tester.pump(const Duration(milliseconds: 50));
 }
 
+Future<void> assentar(WidgetTester tester) => tester.pumpAndSettle();
+
 AppCard bannerDeHoje(WidgetTester tester) =>
     tester.widget<AppCard>(find.byKey(const Key('student_today_status')));
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('o avatar é o atalho do perfil', (tester) async {
+  testWidgets('o avatar abre o perfil', (tester) async {
     await abrirHome(tester);
 
-    final avatar = find.byKey(const Key('student_open_profile'));
-    expect(avatar, findsOneWidget);
-    expect(tester.widget<InkWell>(avatar).onTap, isNotNull);
+    await tester.tap(find.byKey(const Key('student_open_profile')));
+    await assentar(tester);
+
+    expect(find.byType(ProfileScreen), findsOneWidget);
   });
 
   testWidgets('o menu não oferece mais "Meu perfil", só sair', (tester) async {
@@ -96,10 +105,14 @@ void main() {
     expect(find.text('Sair'), findsOneWidget);
   });
 
-  testWidgets('com lista do dia, o banner abre a lista', (tester) async {
+  testWidgets('com lista do dia, o banner abre a rota', (tester) async {
     await abrirHome(tester);
 
-    expect(bannerDeHoje(tester).onTap, isNotNull);
+    await tester.tap(find.byKey(const Key('student_today_status')));
+    await assentar(tester);
+
+    expect(find.byType(MyRouteScreen), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('sem lista do dia, o banner não leva a lugar nenhum', (
@@ -111,10 +124,14 @@ void main() {
   });
 
   testWidgets('lista fechada continua acessível pelo banner', (tester) async {
-    await abrirHome(tester);
+    await abrirHome(tester, enrolled: false);
 
-    expect(find.text('Lista fechada'), findsNothing);
-    expect(find.text('Você está na lista'), findsOneWidget);
-    expect(bannerDeHoje(tester).onTap, isNotNull);
+    expect(find.text('Lista fechada'), findsOneWidget);
+    expect(find.text('Você está na lista'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('student_today_status')));
+    await assentar(tester);
+
+    expect(find.byType(MyRouteScreen), findsOneWidget);
   });
 }
