@@ -16,10 +16,20 @@ Quem carrega: `application-dev.properties` (`spring.flyway.locations` inclui
 ## Credenciais
 
 Senha de todas as contas do seed: `sb@2026` (hash Argon2id+pepper compartilhado entre elas).
-Excecao: `vitor@student.com` usa `sb@2026@123` (hash proprio). Os hashes gravados no `.sql` so
-batem com o `PASSWORD_PEPPER` usado pra gera-los — pepper diferente faz o login do seed falhar.
-Se o seu `PASSWORD_PEPPER` local for outro, use o fluxo de "esqueci minha senha" pra redefinir, ou
-gere os hashes de novo com o seu pepper.
+Excecao: `vitor@student.com` usa `sb@2026@123` (hash proprio).
+
+Os hashes valem com o **pepper publico de dev/teste**
+(`unit-teste-pepper-fixo-de-32-caracteres-no-minimo`, o valor padrao do `.env.example`). Quem
+grava esses hashes e o `V8__seed_dev_pepper.sql`: ele troca, por `UPDATE`, os hashes que o `V2`
+inseriu (gerados com um pepper antigo), sem editar o `V2` — e so troca conta que ainda esta com o
+hash original, entao senha redefinida localmente fica como esta. O `SeedPasswordHashesTest`
+confere os dois hashes contra o pepper de dev. Com outro `PASSWORD_PEPPER` o login do seed falha:
+use o de dev, ou o fluxo de "esqueci minha senha".
+
+Os alunos do seed **nao tem endereco**, e sem endereco ninguem entra na lista (RN29): antes de
+entrar, o aluno passa pelo "Completar perfil". O e2e (`integration_test/auth_e_lista_test.dart`)
+grava o endereco pela API (`PUT /api/me/address`, que o aluno faz sozinho pela RN34) antes de
+abrir o app.
 
 ## Nao edite o `.sql` depois de aplicado
 

@@ -111,6 +111,23 @@ Contextos (`<contexto>`): `user`, `route`, `institution`, `vehicle`, `stop`, `li
   evitar — o HMAC trata senha e pepper como chaves independentes. Conta criada pelo Google e que
   nunca definiu senha local guarda `password = null`, nunca um placeholder — um hash fixo viraria
   uma senha real e adivinhável.
+- **Pepper público de dev/teste.** Para o seed e o e2e funcionarem sem segredo versionado, existe um
+  pepper **publicado de propósito**: `unit-teste-pepper-fixo-de-32-caracteres-no-minimo` (o mesmo
+  que o `pom.xml` entrega ao Surefire). Os hashes das contas do seed valem com ele desde
+  `db/seed/V8__seed_dev_pepper.sql`. A API continua lendo o pepper **só** do `PASSWORD_PEPPER`; a
+  constante `DevPasswordPepper.VALUE` existe apenas para a trava abaixo reconhecer o valor e para
+  os testes — nunca é valor padrão em nenhum perfil.
+  - **Trava:** com esse pepper, a API recusa subir (fail fast no boot, como o mínimo de 32 bytes)
+    se algum perfil ativo estiver fora de `local`/`dev`/`test` ou se nenhum estiver ativo —
+    `prod,dev` é recusado, basta o `prod` presente.
+  - **Limitação conhecida:** o perfil padrão do `application.properties` é
+    `${SPRING_PROFILES_ACTIVE:local}`. Um deploy que esqueça a variável sobe com `local` ativo, e
+    a trava não o pega. O risco é pequeno porque, para o pepper de dev chegar a produção, três
+    coisas teriam que falhar juntas: (1) o `PASSWORD_PEPPER` **não tem valor padrão** — sem ele a
+    API não sobe, então alguém teria que configurar o valor de dev à mão; (2) o seed (as contas de
+    senha conhecida) só entra pelo perfil `dev`, não pelo `local`, então mesmo nesse caso o banco
+    nasce sem contas de demonstração; (3) o `Dockerfile` já define `SPRING_PROFILES_ACTIVE=prod`,
+    e com `prod` a trava recusa o boot.
 - **Não há refresh token.** Expirou o JWT, entra de novo. O mecanismo de sessão longa
   (`rememberMe` + `POST /api/auth/refresh`) foi desenhado e nunca implementado — não
   existe endpoint, tabela nem coluna.
