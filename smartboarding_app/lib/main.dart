@@ -38,7 +38,7 @@ class SmartBoardingApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => AuthProvider()..init()),
+        ChangeNotifierProvider(create: (_) => AuthProvider(push: push)..init()),
         ChangeNotifierProvider(create: (_) => MeProvider()..load()),
 
         ChangeNotifierProxyProvider<AuthProvider, MembershipProvider>(
