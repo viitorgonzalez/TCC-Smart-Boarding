@@ -196,6 +196,66 @@ class ListUseCaseImplTest {
         verify(listEntryRepository, never()).save(any());
     }
 
+    private DailyList reabertaPeloAdmin(DailyList list) {
+        list.setManualOverride(true);
+        return list;
+    }
+
+    @Test
+    void listaReabertaPeloAdminAceitaAlunoDepoisDoHorario() {
+        var list = reabertaPeloAdmin(listWithCloseTime(LocalTime.of(16, 0), TODAY));
+        var id = stubList(list);
+        var useCase = useCaseAt(LocalTime.of(19, 0));
+
+        ListEntry saved = useCase.add(UUID.randomUUID(), id, TripType.ROUND_TRIP);
+
+        assertThat(saved.isActive()).isTrue();
+        verify(listEntryRepository).save(any());
+    }
+
+    @Test
+    void listaReabertaPeloAdminDeixaSairDepoisDoHorario() {
+        var list = reabertaPeloAdmin(listWithCloseTime(LocalTime.of(16, 0), TODAY));
+        when(dailyListRepository.findById(list.getId())).thenReturn(Optional.of(list));
+        var studentId = UUID.randomUUID();
+        var entry = ListEntry.builder().id(UUID.randomUUID()).dailyList(list)
+                .user(User.builder().id(studentId).build())
+                .tripType(TripType.ROUND_TRIP).isActive(true).build();
+        when(listEntryRepository.findByUserIdAndDailyListId(studentId, list.getId()))
+                .thenReturn(Optional.of(entry));
+        when(listEntryRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        var useCase = useCaseAt(LocalTime.of(19, 0));
+
+        useCase.remove(studentId, list.getId());
+
+        assertThat(entry.isActive()).isFalse();
+    }
+
+    @Test
+    void listaFechadaPeloAdminContinuaBarrandoMesmoAntesDoHorario() {
+        var list = reabertaPeloAdmin(listWithCloseTime(LocalTime.of(16, 0), TODAY));
+        list.setStatus(ListStatus.CLOSED);
+        var id = stubList(list);
+        var useCase = useCaseAt(LocalTime.of(10, 0));
+
+        assertThatThrownBy(() -> useCase.add(UUID.randomUUID(), id, TripType.ROUND_TRIP))
+                .isInstanceOf(BadRequestException.class)
+                .hasFieldOrPropertyWithValue("code", "LIST_CLOSED");
+        verify(listEntryRepository, never()).save(any());
+    }
+
+    @Test
+    void listaReabertaDeOutroDiaContinuaBarrando() {
+        var list = reabertaPeloAdmin(listWithCloseTime(LocalTime.of(16, 0), TODAY.minusDays(1)));
+        var id = stubList(list);
+        var useCase = useCaseAt(LocalTime.of(19, 0));
+
+        assertThatThrownBy(() -> useCase.add(UUID.randomUUID(), id, TripType.ROUND_TRIP))
+                .isInstanceOf(BadRequestException.class)
+                .hasFieldOrPropertyWithValue("code", "LIST_NOT_TODAY");
+        verify(listEntryRepository, never()).save(any());
+    }
+
     private DailyList listaComAluno(User aluno) {
         var list = listWithCloseTime(LocalTime.of(23, 0), TODAY);
         when(dailyListRepository.findById(list.getId())).thenReturn(Optional.of(list));
