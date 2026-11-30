@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/errors/app_exception.dart';
+import '../../../core/utils/app_clock.dart';
 import '../../../core/widgets/option_sheet.dart';
 import '../../../core/widgets/snackbar_utils.dart';
 import '../../institutions/models/institution_model.dart';
@@ -97,7 +98,7 @@ class _InviteCodesScreenState extends State<InviteCodesScreen> {
     try {
       final novo = await _service.generateInviteCode(
         rota.id,
-        expiresAt: validade.expiresFrom(DateTime.now()),
+        expiresAt: validade.expiresFrom(relogioDoApp.now()),
         institutionId: instituicao.isEmpty ? null : instituicao,
       );
       await Clipboard.setData(ClipboardData(text: novo.code));

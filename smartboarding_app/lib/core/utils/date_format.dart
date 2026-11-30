@@ -1,3 +1,5 @@
+import 'app_clock.dart';
+
 String _pad2(int n) => n.toString().padLeft(2, '0');
 
 String formatDate(String? iso) {
@@ -37,7 +39,7 @@ DateTime brazilTimeFromUtc(DateTime instant) =>
 Duration? timeUntilListClose(String? closeTime, [DateTime? now]) {
   final parsed = parseTimeOfDay(closeTime);
   if (parsed == null) return null;
-  final n = now ?? brazilTimeFromUtc(DateTime.now());
+  final n = now ?? brazilTimeFromUtc(relogioDoApp.now());
 
   // Compara hora do dia, não instantes: `brazilTimeFromUtc` devolve um DateTime
   // marcado como UTC carregando a hora de Brasília, e subtrair dele um DateTime

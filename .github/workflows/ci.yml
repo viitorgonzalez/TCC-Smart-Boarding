@@ -10,6 +10,12 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# actions:read -- o gate de queda de cobertura baixa o artifact da run do
+# commit base (scripts/coverage-baseline.sh).
+permissions:
+  contents: read
+  actions: read
+
 jobs:
   api:
     name: API (Java 21 · Spring Boot)
@@ -37,6 +43,10 @@ jobs:
           distribution: temurin
           cache: maven
 
+      - name: Testes dos scripts de cobertura
+        working-directory: .
+        run: bash scripts/tests/coverage-scripts.test.sh
+
       - name: Testes (unit + integration)
         # Failsafe (*IT.java) sobe Postgres via Testcontainers; Surefire (*Test.java)
         # não precisa de infra nenhuma. Um verify só roda os dois.
@@ -44,22 +54,31 @@ jobs:
           chmod +x ./mvnw
           ./mvnw -B --no-transfer-progress verify
 
-      # O `verify` acima ja reprova sozinho: o jacoco:check trava em 90% na regra
-      # de negocio (application.*) e 70% no resto. Este passo so publica o numero
-      # no resumo da run.
-      - name: Cobertura (resumo)
-        if: always()
+      # O `verify` acima ja reprova abaixo dos pisos (90% na regra de negocio,
+      # 70% no resto). Daqui pra baixo: a cobertura tambem nao pode cair em
+      # relacao a versao anterior (a main no PR; o commit anterior no push).
+      - name: Medir cobertura
+        working-directory: .
+        run: bash smartboarding-api/scripts/coverage-measure.sh smartboarding-api/target/site/jacoco/jacoco.csv > coverage-api.txt
+
+      - name: Medição anterior
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: bash scripts/coverage-baseline.sh api "$BASE_SHA" coverage-api-anterior.txt
+
+      - name: Cobertura não pode diminuir
         working-directory: .
         run: |
-          csv="smartboarding-api/target/site/jacoco/jacoco.csv"
-          if [ -f "$csv" ]; then
-            awk -F',' 'NR>1{missed+=$8; covered+=$9} END{
-              if (covered+missed>0) printf "**Cobertura de linhas (unit, API):** %.1f%%\n", 100*covered/(covered+missed);
-              else print "**Cobertura de linhas (unit, API):** sem dados"
-            }' "$csv" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "**Cobertura de linhas (unit, API):** relatório não encontrado" >> "$GITHUB_STEP_SUMMARY"
-          fi
+          set -o pipefail
+          { echo "### Cobertura de linhas: API"; echo; bash scripts/coverage-compare.sh coverage-api-anterior.txt coverage-api.txt; } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Publicar medição
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-api
+          path: coverage-api.txt
 
       # Reforma 2026-08-14: limite duro de 300 linhas por arquivo de produção,
       # só nos arquivos TOCADOS pela PR — não é sweep completo do repo, porque
@@ -122,19 +141,28 @@ jobs:
       - name: Gate de cobertura
         run: ./scripts/coverage-gate.sh
 
-      - name: Cobertura (resumo)
-        if: always()
+      - name: Medir cobertura
+        working-directory: .
+        run: bash smartboarding_app/scripts/coverage-measure.sh smartboarding_app/coverage/lcov.info > coverage-app.txt
+
+      - name: Medição anterior
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: bash scripts/coverage-baseline.sh app "$BASE_SHA" coverage-app-anterior.txt
+
+      - name: Cobertura não pode diminuir
         working-directory: .
         run: |
-          lcov="smartboarding_app/coverage/lcov.info"
-          if [ -f "$lcov" ]; then
-            awk -F: '/^LF:/{lf+=$2} /^LH:/{lh+=$2} END{
-              if (lf>0) printf "**Cobertura de linhas (unit, App):** %.1f%%\n", 100*lh/lf;
-              else print "**Cobertura de linhas (unit, App):** sem dados"
-            }' "$lcov" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "**Cobertura de linhas (unit, App):** relatório não encontrado" >> "$GITHUB_STEP_SUMMARY"
-          fi
+          set -o pipefail
+          { echo "### Cobertura de linhas: App"; echo; bash scripts/coverage-compare.sh coverage-app-anterior.txt coverage-app.txt; } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Publicar medição
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-app
+          path: coverage-app.txt
 
       # Mesmo gate do job `api`, só nos arquivos .dart de produção (lib/) tocados
       # pela PR — student_home_screen.dart (497 linhas) e user_management_screen.dart
