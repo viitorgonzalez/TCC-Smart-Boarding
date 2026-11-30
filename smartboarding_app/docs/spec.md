@@ -186,7 +186,7 @@ lib/
 │   ├── services/
 │   │   ├── dio_client.dart           # Dio + interceptor de JWT e de erro
 │   │   ├── storage_service.dart      # JWT + papel + nome + e-mail
-│   │   └── notification_service.dart # FCM (desligado até configurar o Firebase)
+│   │   └── notification_service.dart # avisos + registro/remoção do token de push
 │   ├── theme/app_theme.dart          # paleta (§4.5)
 │   ├── utils/async_value.dart        # AsyncLoading | AsyncData | AsyncError
 │   └── widgets/                      # card, header, botões, estados compartilhados
@@ -327,18 +327,19 @@ Ver [`PAGES.md`](./PAGES.md) para o índice completo (rota, acesso, contrato de 
 
 ## 6. Firebase
 
-Fluxo de setup (`flutterfire_cli`), sem passo interativo automatizável (login Google é manual):
+Push ativado no código; o Firebase em si é ligado pelo `google-services.json` (passo a passo do
+Console em `docs/firebase-setup.md`). Sem o arquivo, o app roda sem push (RNF06).
 
-1. `flutter create . --platforms=android,ios` (já feito).
-2. Criar o projeto no Firebase Console.
-3. `flutterfire configure` — registra os apps, baixa `google-services.json`/
-   `GoogleService-Info.plist`, gera `lib/firebase_options.dart`.
-4. Ativar a Cloud Messaging API.
-5. Backend: gerar a Service Account JSON e apontar `FIREBASE_CREDENTIALS_PATH`.
-
-**NotificationService**: registra o token FCM após login (`POST /api/devices/token`), escuta
-mensagens em foreground via `flutter_local_notifications`, trata background/terminated via
-`onBackgroundMessage`. Logout chama `DELETE /api/devices/token`.
+- **`lib/core/push/`**: `PushService` com `FirebasePushService` e `NoopPushService`; o
+  `startPush` (no `main.dart`) escolhe um ou outro. Configuração nativa, sem `firebase_options.dart`.
+- **Recebimento (seção 2.7)**: com o app aberto, o `onMessage` vira notificação local no canal
+  `avisos`; em segundo plano e fechado, o Android mostra o push sozinho no mesmo canal (padrão do
+  FCM no `AndroidManifest.xml`). O toque só abre o app.
+- **Token (`AuthProvider`)**: depois de qualquer login (senha, Google, cadastro) e ao abrir o app
+  com sessão salva, pede a permissão (`POST_NOTIFICATIONS`) e chama
+  `POST /api/devices/token`; registra de novo no `onTokenRefresh`. No logout, chama
+  `DELETE /api/devices/token {token}` antes de limpar a sessão. Falha de rede nunca bloqueia login
+  nem logout.
 
 ---
 
