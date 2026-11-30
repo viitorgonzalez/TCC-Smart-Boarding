@@ -1,5 +1,6 @@
 package com.smartboarding.smartboarding_api.application.list;
 
+import com.smartboarding.smartboarding_api.domain.report.port.in.GenerateReportUseCase;
 import com.smartboarding.smartboarding_api.domain.list.entity.DailyList;
 import com.smartboarding.smartboarding_api.domain.list.entity.ListStatus;
 import com.smartboarding.smartboarding_api.domain.list.port.in.ManageDailyListUseCase;
@@ -31,6 +32,7 @@ public class DailyListAdminUseCaseImpl implements ManageDailyListUseCase {
     private final ReportRepositoryPort reportRepository;
     private final RouteRepositoryPort routeRepository;
     private final PublishNotificationUseCase publishNotificationUseCase;
+    private final GenerateReportUseCase generateReportUseCase;
     private final Clock clock;
 
     private static final int NOTICE_DURATION_HOURS = 24;
@@ -40,12 +42,14 @@ public class DailyListAdminUseCaseImpl implements ManageDailyListUseCase {
                                      ReportRepositoryPort reportRepository,
                                      RouteRepositoryPort routeRepository,
                                      PublishNotificationUseCase publishNotificationUseCase,
+                                     GenerateReportUseCase generateReportUseCase,
                                      Clock clock) {
         this.dailyListRepository = dailyListRepository;
         this.listEntryRepository = listEntryRepository;
         this.reportRepository = reportRepository;
         this.routeRepository = routeRepository;
         this.publishNotificationUseCase = publishNotificationUseCase;
+        this.generateReportUseCase = generateReportUseCase;
         this.clock = clock;
     }
 
@@ -86,6 +90,9 @@ public class DailyListAdminUseCaseImpl implements ManageDailyListUseCase {
         list.setClosedAt(status == ListStatus.CLOSED ? LocalDateTime.now(clock) : null);
         list.setManualOverride(true);
         DailyList saved = dailyListRepository.save(list);
+        if (status == ListStatus.CLOSED) {
+            recalcularRelatorio(saved);
+        }
 
         String title = status == ListStatus.CLOSED
                 ? "Lista fechada antes do horário"
@@ -93,6 +100,16 @@ public class DailyListAdminUseCaseImpl implements ManageDailyListUseCase {
         publishNotificationUseCase.publish(title, reason.trim(),
                 list.getRoute().getId(), NOTICE_DURATION_HOURS, null);
         return saved;
+    }
+
+    /// Todo fechamento gera ou recalcula o relatório (seção 4.6). Falhar aqui
+    /// não desfaz o fechamento: mesmo padrão do scheduler.
+    private void recalcularRelatorio(DailyList list) {
+        try {
+            generateReportUseCase.execute(list);
+        } catch (Exception e) {
+            log.error("Erro ao gerar relatório para lista {}: {}", list.getId(), e.getMessage());
+        }
     }
 
     @Override

@@ -43,13 +43,14 @@ class WarningUseCaseImplTest {
     @Mock ListEntryRepositoryPort listEntryRepository;
     @Mock UserRepositoryPort userRepository;
     @Mock SendToUserUseCase sendToUserUseCase;
+    @Mock com.smartboarding.smartboarding_api.domain.report.port.in.GenerateReportUseCase generateReportUseCase;
 
     private WarningUseCaseImpl useCase;
 
     @BeforeEach
     void setUp() {
         useCase = new WarningUseCaseImpl(warningRepository, dailyListRepository,
-                listEntryRepository, userRepository, sendToUserUseCase);
+                listEntryRepository, userRepository, sendToUserUseCase, generateReportUseCase);
 
         Route route = Route.builder().id(UUID.randomUUID()).name("Rota X")
                 .closeTime(LocalTime.of(16, 0)).build();
@@ -73,6 +74,36 @@ class WarningUseCaseImplTest {
 
         assertThat(saved.isActive()).isTrue();
         verify(warningRepository, never()).save(any());
+    }
+
+    @Test
+    void inclusaoEmListaFechadaRecalculaORelatorio() {
+        DailyList closed = dailyListRepository.findById(LIST_ID).orElseThrow();
+
+        useCase.enroll(LIST_ID, STUDENT_ID, TripType.ROUND_TRIP, false, null, ADMIN_ID);
+
+        var ordem = org.mockito.Mockito.inOrder(listEntryRepository, generateReportUseCase);
+        ordem.verify(listEntryRepository).save(any(ListEntry.class));
+        ordem.verify(generateReportUseCase).execute(closed);
+    }
+
+    @Test
+    void inclusaoEmListaAbertaNaoMexeNoRelatorio() {
+        DailyList closed = dailyListRepository.findById(LIST_ID).orElseThrow();
+        closed.setStatus(ListStatus.OPEN);
+
+        useCase.enroll(LIST_ID, STUDENT_ID, TripType.ROUND_TRIP, false, null, ADMIN_ID);
+
+        verify(generateReportUseCase, never()).execute(any());
+    }
+
+    @Test
+    void falhaAoRecalcularNaoDesfazAInclusao() {
+        when(generateReportUseCase.execute(any())).thenThrow(new IllegalStateException("banco fora"));
+
+        ListEntry saved = useCase.enroll(LIST_ID, STUDENT_ID, TripType.ROUND_TRIP, false, null, ADMIN_ID);
+
+        assertThat(saved.isActive()).isTrue();
     }
 
     @Test

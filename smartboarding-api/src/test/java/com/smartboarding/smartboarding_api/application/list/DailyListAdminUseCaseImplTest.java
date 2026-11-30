@@ -49,6 +49,7 @@ class DailyListAdminUseCaseImplTest {
     @Mock ReportRepositoryPort reportRepository;
     @Mock RouteRepositoryPort routeRepository;
     @Mock PublishNotificationUseCase publishNotificationUseCase;
+    @Mock com.smartboarding.smartboarding_api.domain.report.port.in.GenerateReportUseCase generateReportUseCase;
 
     private DailyListAdminUseCaseImpl useCase;
     private Route route;
@@ -57,7 +58,7 @@ class DailyListAdminUseCaseImplTest {
     void setUp() {
         useCase = new DailyListAdminUseCaseImpl(dailyListRepository, listEntryRepository,
                 reportRepository, routeRepository, publishNotificationUseCase,
-                Clock.fixed(AGORA.toInstant(ZoneOffset.UTC), ZoneOffset.UTC));
+                generateReportUseCase, Clock.fixed(AGORA.toInstant(ZoneOffset.UTC), ZoneOffset.UTC));
         route = Route.builder().id(ROUTE).name("Rota Universitária").build();
         when(routeRepository.findById(ROUTE)).thenReturn(Optional.of(route));
         when(dailyListRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -118,6 +119,36 @@ class DailyListAdminUseCaseImplTest {
         assertThat(saved.getStatus()).isEqualTo(ListStatus.CLOSED);
         assertThat(saved.getClosedAt()).isEqualTo(AGORA);
         assertThat(saved.isManualOverride()).isTrue();
+        verify(publishNotificationUseCase).publish(eq("Lista fechada antes do horário"),
+                eq("Ônibus quebrou"), eq(ROUTE), eq(24), eq(null));
+    }
+
+    @Test
+    void fechamentoManualGeraORelatorio() {
+        DailyList list = lista(ListStatus.OPEN);
+
+        DailyList saved = useCase.setStatus(list.getId(), ListStatus.CLOSED, "Ônibus quebrou");
+
+        verify(generateReportUseCase).execute(saved);
+    }
+
+    @Test
+    void reaberturaNaoMexeNoRelatorio() {
+        DailyList list = lista(ListStatus.CLOSED);
+
+        useCase.setStatus(list.getId(), ListStatus.OPEN, "Ônibus consertado");
+
+        verify(generateReportUseCase, never()).execute(any());
+    }
+
+    @Test
+    void falhaAoGerarRelatorioNaoDesfazOFechamento() {
+        DailyList list = lista(ListStatus.OPEN);
+        when(generateReportUseCase.execute(any())).thenThrow(new IllegalStateException("banco fora"));
+
+        DailyList saved = useCase.setStatus(list.getId(), ListStatus.CLOSED, "Ônibus quebrou");
+
+        assertThat(saved.getStatus()).isEqualTo(ListStatus.CLOSED);
         verify(publishNotificationUseCase).publish(eq("Lista fechada antes do horário"),
                 eq("Ônibus quebrou"), eq(ROUTE), eq(24), eq(null));
     }
