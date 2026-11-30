@@ -84,8 +84,32 @@ t_app() {
   fi
 }
 
+# ---- api: coverage-measure.sh ----
+t_api() {
+  local P=com.smartboarding.smartboarding_api
+  cat > "$TMP/jacoco.csv" <<CSV
+GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+,$P.application.list,ListUseCaseImpl,0,0,0,0,1,9,0,0,0,0
+,$P.application.list,ListUseCaseImpl.Inner,0,0,0,0,0,5,0,0,0,0
+,$P.infrastructure.web.list.dto,ListResponse,0,0,0,0,3,0,0,0,0,0
+,$P.domain.list.entity,DailyList,0,0,0,0,4,0,0,0,0,0
+,$P.infrastructure.config,SecurityConfig,0,0,0,0,5,0,0,0,0,0
+,$P,SmartboardingApiApplication,0,0,0,0,2,0,0,0,0,0
+,$P.infrastructure.web.list,ListController,0,0,0,0,2,8,0,0,0,0
+,$P.applicationx.foo,Bar,0,0,0,0,1,1,0,0,0,0
+CSV
+  local saida
+  saida="$(bash "$RAIZ/smartboarding-api/scripts/coverage-measure.sh" "$TMP/jacoco.csv" 2>&1)"
+  if [ "$saida" = "$(printf 'api_regra_negocio=14/15\napi_restante=9/12')" ]; then
+    ok api_measure_segue_excludes_do_pom
+  else
+    falha api_measure_segue_excludes_do_pom "$saida"
+  fi
+}
+
 t_compare
 t_app
+t_api
 
 echo "$passou passaram, $falhou falharam"
 [ "$falhou" -eq 0 ]
