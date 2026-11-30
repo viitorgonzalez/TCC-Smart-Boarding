@@ -5,11 +5,10 @@ import '../../../core/errors/app_exception.dart';
 import '../../../core/utils/async_value.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/widgets/async_builder.dart';
-import '../../../core/widgets/initials_avatar.dart';
-import '../../../core/widgets/trip_type_chip.dart';
 import '../../../core/models/trip_type.dart';
 import '../models/report_model.dart';
 import '../services/report_service.dart';
+import '../widgets/report_sections.dart';
 
 class ReportDetailScreen extends StatelessWidget {
   final String reportId;
@@ -105,48 +104,28 @@ class _ReportBody extends StatelessWidget {
                   ),
                 ),
                 const Divider(height: 24),
-                _InfoRow('Data', formatDate(report.listDate)),
-                _InfoRow('Total de inscritos', '${report.totalEntries}'),
+                ReportInfoRow('Data', formatDate(report.listDate)),
+                ReportInfoRow('Total de inscritos', '${report.totalEntries}'),
                 if (hasDirections)
-                  _InfoRow(
+                  ReportInfoRow(
                     'Total de ida',
                     '${counts['ROUND_TRIP']! + counts['TO_CAMPUS']!}',
                   ),
                 if (hasDirections)
-                  _InfoRow(
+                  ReportInfoRow(
                     'Total de volta',
                     '${counts['ROUND_TRIP']! + counts['FROM_CAMPUS']!}',
                   ),
-                _InfoRow('Gerado em', formatDateTime(report.generatedAt)),
+                ReportInfoRow('Gerado em', formatDateTime(report.generatedAt)),
               ],
             ),
           ),
         ),
         if (hasDirections) ...[
-          const SizedBox(height: 20),
-          const Text(
-            'Por direção',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final t in tripTypes)
-                Chip(
-                  avatar: Icon(t.icon, size: 18),
-                  label: Text('${t.label}: ${counts[t.value]}'),
-                ),
-            ],
-          ),
+          const ReportSectionTitle('Por direção'),
+          DirectionChips(counts: counts),
         ],
-        const SizedBox(height: 20),
-        const Text(
-          'Lista de inscritos',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-        ),
-        const SizedBox(height: 8),
+        const ReportSectionTitle('Lista de inscritos'),
         if (enrolled.isEmpty)
           Text(
             'Sem dados de inscritos.',
@@ -155,57 +134,15 @@ class _ReportBody extends StatelessWidget {
         else
           ...enrolled.asMap().entries.map((e) {
             final data = e.value as Map<String, dynamic>;
-            final addedByAdmin = data['addedByAdmin']?.toString() == 'true';
-            return ListTile(
-              leading: InitialsAvatar(text: '${e.key + 1}'),
-              title: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(child: Text(data['fullName']?.toString() ?? '')),
-                  if (addedByAdmin) ...[
-                    const SizedBox(width: 6),
-                    const Tooltip(
-                      message: 'Incluído pelo admin',
-                      child: Icon(
-                        Icons.admin_panel_settings_outlined,
-                        size: 16,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-              subtitle: Text(data['email']?.toString() ?? ''),
-              trailing: data['tripType'] != null
-                  ? TripTypeChip(tripType: data['tripType']?.toString())
-                  : null,
+            return PassengerTile(
+              position: e.key + 1,
+              fullName: data['fullName']?.toString() ?? '',
+              tripType: data['tripType']?.toString(),
+              addedByAdmin: data['addedByAdmin']?.toString() == 'true',
+              subtitle: data['email']?.toString() ?? '',
             );
           }),
       ],
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  final String label;
-  final String value;
-  const _InfoRow(this.label, this.value);
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          Text(
-            '$label: ',
-            style: TextStyle(
-              color: Colors.grey.shade600,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          Expanded(child: Text(value)),
-        ],
-      ),
     );
   }
 }

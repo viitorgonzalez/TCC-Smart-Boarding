@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smartboarding_app/features/reports/screens/student_reports_screen.dart';
+import 'package:smartboarding_app/core/widgets/feature_card.dart';
 import 'package:provider/provider.dart';
 import 'package:smartboarding_app/core/providers/auth_provider.dart';
 import 'package:smartboarding_app/core/widgets/app_card.dart';
@@ -85,6 +87,17 @@ AppCard bannerDeHoje(WidgetTester tester) =>
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('o card Relatórios abre os relatórios do aluno', (tester) async {
+    await abrirHome(tester);
+
+    final card = find.widgetWithText(FeatureCard, 'Relatórios');
+    await tester.ensureVisible(card);
+    await tester.tap(card);
+    await assentar(tester);
+
+    expect(find.byType(StudentReportsScreen), findsOneWidget);
+  });
 
   testWidgets('o avatar abre o perfil', (tester) async {
     await abrirHome(tester);
