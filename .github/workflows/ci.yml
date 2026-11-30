@@ -140,8 +140,9 @@ jobs:
 
       # O lcov completo (linha a linha), não só o total: é o que permite achar
       # qual linha mudou quando a cobertura oscila entre execuções do mesmo
-      # código. Sobe mesmo com o gate reprovando, e com a tentativa no nome
-      # para cada re-execução do job guardar o seu.
+      # código. Sobe mesmo com o gate reprovando, com a tentativa no nome. O
+      # lcov da tentativa anterior só se mantém quando a re-execução é só do
+      # job que falhou; re-executar o run inteiro substitui os artifacts.
       - name: Publicar lcov
         if: always()
         uses: actions/upload-artifact@v4
