@@ -1,5 +1,7 @@
 package com.smartboarding.smartboarding_api.infrastructure.web.notification;
 
+import com.smartboarding.smartboarding_api.infrastructure.web.notification.dto.DeviceTokenRemoveRequest;
+
 import com.smartboarding.smartboarding_api.domain.notification.port.in.RegisterDeviceTokenUseCase;
 import com.smartboarding.smartboarding_api.domain.notification.port.in.RemoveDeviceTokenUseCase;
 import com.smartboarding.smartboarding_api.domain.user.port.out.UserRepositoryPort;
@@ -38,9 +40,16 @@ public class DeviceController {
     }
 
     @DeleteMapping("/token")
-    public ResponseEntity<ApiResponse<?>> remove(Authentication auth) {
+    public ResponseEntity<ApiResponse<?>> remove(
+            @RequestBody(required = false) @Valid DeviceTokenRemoveRequest request,
+            Authentication auth) {
         UUID userId = resolveUserId(auth);
-        removeDeviceTokenUseCase.execute(userId);
+        // Com o token, sai só este aparelho; sem corpo, todos (compatibilidade).
+        if (request == null) {
+            removeDeviceTokenUseCase.execute(userId);
+        } else {
+            removeDeviceTokenUseCase.execute(userId, request.token());
+        }
         return ResponseEntity.ok(ApiResponse.success());
     }
 

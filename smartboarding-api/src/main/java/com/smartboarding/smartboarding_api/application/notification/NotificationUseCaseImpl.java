@@ -1,6 +1,5 @@
 package com.smartboarding.smartboarding_api.application.notification;
 
-import com.smartboarding.smartboarding_api.domain.notification.port.in.SendBroadcastUseCase;
 import com.smartboarding.smartboarding_api.domain.notification.port.in.SendToUserUseCase;
 import com.smartboarding.smartboarding_api.domain.notification.port.out.DeviceTokenRepositoryPort;
 import com.smartboarding.smartboarding_api.domain.notification.port.out.FcmPort;
@@ -26,7 +25,7 @@ import java.util.UUID;
 
 @Slf4j
 @Service
-public class NotificationUseCaseImpl implements SendBroadcastUseCase, SendToUserUseCase,
+public class NotificationUseCaseImpl implements SendToUserUseCase,
         PublishNotificationUseCase, ListNotificationsUseCase {
 
     private final FcmPort fcmPort;
@@ -48,13 +47,6 @@ public class NotificationUseCaseImpl implements SendBroadcastUseCase, SendToUser
         this.userRepository = userRepository;
         this.routeMemberRepository = routeMemberRepository;
         this.clock = clock;
-    }
-
-    @Override
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public Notification publishIndependente(String title, String body, UUID routeId,
-                                            Integer durationHours, UUID authorId) {
-        return publish(title, body, routeId, durationHours, authorId);
     }
 
     @Override
@@ -80,6 +72,15 @@ public class NotificationUseCaseImpl implements SendBroadcastUseCase, SendToUser
         return saved;
     }
 
+    /** Envia e apaga os aparelhos que o FCM declarou sem volta. */
+    private void send(List<String> tokens, String title, String body) {
+        List<String> invalid = fcmPort.sendToTokens(tokens, title, body);
+        if (invalid != null && !invalid.isEmpty()) {
+            deviceTokenRepository.deleteByTokenIn(invalid);
+            log.info("{} token(s) FCM inválido(s) removido(s)", invalid.size());
+        }
+    }
+
     private Notification save(String title, String body, UUID routeId,
                               Integer durationHours, UUID authorId) {
         return notificationRepository.save(Notification.builder()
@@ -101,7 +102,7 @@ public class NotificationUseCaseImpl implements SendBroadcastUseCase, SendToUser
                 log.info("Push ignorado: nenhum aparelho de destino para '{}'.", title);
                 return;
             }
-            fcmPort.sendToTokens(tokens, title, body);
+            send(tokens, title, body);
         } catch (Exception e) {
             log.error("Aviso gravado, mas o push falhou: {}", e.getMessage());
         }
@@ -132,17 +133,6 @@ public class NotificationUseCaseImpl implements SendBroadcastUseCase, SendToUser
     }
 
     @Override
-    public void execute(String title, String body) {
-        List<String> tokens = deviceTokenRepository.findAllTokens();
-        if (tokens.isEmpty()) {
-            log.info("Broadcast ignorado: nenhum dispositivo registrado.");
-            return;
-        }
-        fcmPort.sendToTokens(tokens, title, body);
-        log.info("Broadcast enviado para {} dispositivos: {}", tokens.size(), title);
-    }
-
-    @Override
     public void execute(UUID userId, String title, String body) {
         List<String> tokens = deviceTokenRepository.findByUserId(userId)
                 .stream()
@@ -153,7 +143,7 @@ public class NotificationUseCaseImpl implements SendBroadcastUseCase, SendToUser
             log.info("Notificação ignorada: usuário {} sem dispositivos registrados.", userId);
             return;
         }
-        fcmPort.sendToTokens(tokens, title, body);
+        send(tokens, title, body);
         log.info("Notificação enviada para usuário {}: {}", userId, title);
     }
 }

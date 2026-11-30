@@ -90,4 +90,16 @@ class DeviceControllerTest extends WebMvcTestSupport {
 
         verify(removeDeviceTokenUseCase).execute(STUDENT_ID);
     }
+
+    @Test
+    void logoutComTokenRemoveSoEsteAparelho() throws Exception {
+        mvc.perform(delete("/api/devices/token").with(student())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"token":"fcm-token-abc"}"""))
+                .andExpect(status().isOk());
+
+        verify(removeDeviceTokenUseCase).execute(STUDENT_ID, "fcm-token-abc");
+        verify(removeDeviceTokenUseCase, org.mockito.Mockito.never()).execute(STUDENT_ID);
+    }
 }

@@ -9,9 +9,11 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface DeviceTokenJpaRepository extends JpaRepository<DeviceToken, UUID> {
-    Optional<DeviceToken> findByUserIdAndToken(UUID userId, String token);
+    Optional<DeviceToken> findByToken(String token);
     List<DeviceToken> findByUserId(UUID userId);
     void deleteByUserId(UUID userId);
+    void deleteByUserIdAndToken(UUID userId, String token);
+    void deleteByTokenIn(List<String> tokens);
 
     @Query("SELECT dt.token FROM DeviceToken dt")
     List<String> findAllTokens();

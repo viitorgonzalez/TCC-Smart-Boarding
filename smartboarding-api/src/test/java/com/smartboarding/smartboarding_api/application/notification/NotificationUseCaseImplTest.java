@@ -255,4 +255,28 @@ class NotificationUseCaseImplTest {
         verify(notificationRepository).save(any());
         verify(fcmPort, never()).sendToTokens(anyList(), anyString(), anyString());
     }
+
+    @Test
+    void tokensInvalidosSaoApagados() {
+        UUID rota = UUID.randomUUID();
+        when(notificationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(deviceTokenRepository.findTokensOfRouteMembers(rota)).thenReturn(List.of("t1", "t2"));
+        when(fcmPort.sendToTokens(List.of("t1", "t2"), "Aviso", "Mensagem")).thenReturn(List.of("t2"));
+
+        useCase().publish("Aviso", "Mensagem", rota, null, null);
+
+        verify(deviceTokenRepository).deleteByTokenIn(List.of("t2"));
+    }
+
+    @Test
+    void semTokenInvalidoNaoApagaNada() {
+        UUID usuario = UUID.randomUUID();
+        when(deviceTokenRepository.findByUserId(usuario)).thenReturn(List.of(
+                com.smartboarding.smartboarding_api.domain.notification.entity.DeviceToken.builder().token("t1").build()));
+        when(fcmPort.sendToTokens(List.of("t1"), "Oi", "Msg")).thenReturn(List.of());
+
+        useCase().execute(usuario, "Oi", "Msg");
+
+        verify(deviceTokenRepository, never()).deleteByTokenIn(anyList());
+    }
 }

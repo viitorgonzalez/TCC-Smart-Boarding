@@ -32,8 +32,12 @@ public class DeviceTokenUseCaseImpl implements RegisterDeviceTokenUseCase, Remov
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("Usuário não encontrado com ID: " + userId));
 
-        deviceTokenRepository.findByUserIdAndToken(userId, token).ifPresentOrElse(
+        // O token é do aparelho, não da conta: se ainda estiver com outra conta
+        // (mesmo celular, logout que não chegou), passa para quem entrou agora.
+        deviceTokenRepository.findByToken(token).ifPresentOrElse(
                 existing -> {
+                    existing.setUser(user);
+                    existing.setPlatform(platform);
                     deviceTokenRepository.save(existing);
                     log.info("Token FCM atualizado para usuário {}", userId);
                 },
@@ -54,5 +58,12 @@ public class DeviceTokenUseCaseImpl implements RegisterDeviceTokenUseCase, Remov
     public void execute(UUID userId) {
         deviceTokenRepository.deleteByUserId(userId);
         log.info("Tokens FCM removidos para usuário {}", userId);
+    }
+
+    @Override
+    @Transactional
+    public void execute(UUID userId, String token) {
+        deviceTokenRepository.deleteByUserIdAndToken(userId, token);
+        log.info("Token FCM de um aparelho removido para usuário {}", userId);
     }
 }

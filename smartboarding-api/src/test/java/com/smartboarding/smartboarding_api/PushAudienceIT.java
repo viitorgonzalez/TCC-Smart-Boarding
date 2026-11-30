@@ -3,6 +3,9 @@ package com.smartboarding.smartboarding_api;
 import com.smartboarding.smartboarding_api.domain.list.entity.DailyList;
 import com.smartboarding.smartboarding_api.domain.list.port.out.DailyListRepositoryPort;
 import com.smartboarding.smartboarding_api.domain.notification.port.in.PublishNotificationUseCase;
+import com.smartboarding.smartboarding_api.domain.notification.port.in.RegisterDeviceTokenUseCase;
+import com.smartboarding.smartboarding_api.domain.notification.port.in.RemoveDeviceTokenUseCase;
+import com.smartboarding.smartboarding_api.domain.notification.port.out.DeviceTokenRepositoryPort;
 import com.smartboarding.smartboarding_api.domain.notification.port.out.FcmPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -54,6 +57,9 @@ class PushAudienceIT {
     @Autowired PublishNotificationUseCase publishNotificationUseCase;
     @Autowired DailyListRepositoryPort dailyListRepository;
     @Autowired JdbcTemplate jdbc;
+    @Autowired RegisterDeviceTokenUseCase registerDeviceToken;
+    @Autowired RemoveDeviceTokenUseCase removeDeviceToken;
+    @Autowired DeviceTokenRepositoryPort deviceTokenRepository;
 
     @BeforeEach
     void cenario() {
@@ -101,5 +107,33 @@ class PushAudienceIT {
                 "SELECT count(*) FROM notifications WHERE title = 'Trajeto iniciado' AND route_id = ?",
                 Integer.class, ROTA);
         assertThat(noMural).isEqualTo(1);
+    }
+
+    private String donoDoToken(String token) {
+        return jdbc.queryForObject("SELECT user_id::text FROM device_tokens WHERE token = ?", String.class, token);
+    }
+
+    /** Mesmo celular, outra conta: o token muda de dono em vez de dar 500 na UNIQUE. */
+    @Test
+    void tokenDeOutraContaPassaParaAContaAtualNoBanco() {
+        token(MEMBRO, "t-compartilhado");
+
+        registerDeviceToken.execute(UUID.fromString(INSCRITO), "t-compartilhado", "android");
+
+        assertThat(donoDoToken("t-compartilhado")).isEqualTo(INSCRITO);
+    }
+
+    @Test
+    void logoutDeUmAparelhoMantemOsOutrosEInvalidosSaem() {
+        token(MEMBRO, "t-celular");
+        token(MEMBRO, "t-tablet");
+        token(MEMBRO, "t-velho");
+
+        removeDeviceToken.execute(UUID.fromString(MEMBRO), "t-celular");
+        deviceTokenRepository.deleteByTokenIn(List.of("t-velho"));
+
+        assertThat(jdbc.queryForList("SELECT token FROM device_tokens WHERE user_id = ?::uuid", String.class, MEMBRO))
+                .contains("t-tablet", "t-membro")
+                .doesNotContain("t-celular", "t-velho");
     }
 }

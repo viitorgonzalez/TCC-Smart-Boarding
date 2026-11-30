@@ -8,7 +8,7 @@ import java.util.UUID;
 
 public interface DeviceTokenRepositoryPort {
     DeviceToken save(DeviceToken deviceToken);
-    Optional<DeviceToken> findByUserIdAndToken(UUID userId, String token);
+    Optional<DeviceToken> findByToken(String token);
     List<DeviceToken> findByUserId(UUID userId);
     List<String> findAllTokens();
 
@@ -18,4 +18,10 @@ public interface DeviceTokenRepositoryPort {
     /** Aparelhos dos inscritos ativos da lista: destino das ações do trajeto. */
     List<String> findTokensOfActiveEntries(UUID dailyListId);
     void deleteByUserId(UUID userId);
+
+    /** Logout de um aparelho: os outros aparelhos da conta continuam recebendo. */
+    void deleteByUserIdAndToken(UUID userId, String token);
+
+    /** Aparelhos que o FCM declarou sem volta (desinstalado, token inválido). */
+    void deleteByTokenIn(List<String> tokens);
 }
