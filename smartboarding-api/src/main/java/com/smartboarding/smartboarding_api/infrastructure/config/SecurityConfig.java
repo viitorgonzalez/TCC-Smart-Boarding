@@ -69,6 +69,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/me/profile-requests").authenticated()
                         .requestMatchers("/api/profile-requests/**").hasRole("ADMIN")
                         .requestMatchers("/api/profile-requests").hasRole("ADMIN")
+                        .requestMatchers("/api/me/reports/**").hasRole("STUDENT")
+                        .requestMatchers("/api/me/reports").hasRole("STUDENT")
                         .requestMatchers("/api/me/routes/**").authenticated()
                         .requestMatchers("/api/me/routes").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/routes/*/vehicles").hasRole("ADMIN")

@@ -313,8 +313,12 @@ Contextos (`<contexto>`): `user`, `route`, `institution`, `vehicle`, `stop`, `li
   manual. Falha ao gerar o relatório é registrada no log e não desfaz o fechamento nem a inclusão.
 - **RN17** — `ADMIN` vê o histórico completo, paginado, ordenado pela **data da lista** (mais
   recente primeiro; empate pelo nome da rota) — não por `generatedAt`, senão um relatório
-  recalculado pularia para o topo. `STUDENT` só vê relatórios dos últimos 7
-  dias — o filtro é aplicado no backend, não é opcional via query param.
+  recalculado pularia para o topo (`/api/reports/**`, só `ADMIN`). `STUDENT` usa endpoints
+  próprios (`/api/me/reports`, só `STUDENT`, RF16): só relatórios de rotas das quais é membro
+  **hoje** e com data da lista `>= hoje − 6` (7 datas contando hoje, relógio de Brasília). O filtro
+  é do backend, sem query param. Relatório fora da janela, de rota que não é dele ou inexistente →
+  o mesmo `404`, sem revelar que existe. O DTO do aluno é uma projeção do snapshot: de cada
+  passageiro vão só nome, direção e `addedByAdmin` — nunca e-mail nem id.
 
 ### 4.6 Notificações
 
@@ -512,8 +516,10 @@ Contextos (`<contexto>`): `user`, `route`, `institution`, `vehicle`, `stop`, `li
 | DELETE | `/api/lists/{id}/entries` | Autenticado | — | `{success:true}` | `400 LIST_CLOSED`, `404` |
 | GET | `/api/lists/{id}/entries` | Autenticado | — | `EntryResponse[]` | `404` |
 | POST | `/api/lists` | ADMIN | `{routeId, date, reason?}` (`reason` obrigatório para a lista de hoje depois do `closeTime`) | `201 ListResponse` | `400 REASON_REQUIRED`, `404`, `409 LIST_ALREADY_EXISTS` |
-| GET | `/api/reports` | Autenticado | `?page&size` (filtro de 7 dias server-side se `STUDENT`; padrão: data da lista desc, nome da rota asc) | `Page<ReportSummaryResponse>` | — |
+| GET | `/api/reports` | ADMIN | `?page&size` (padrão: data da lista desc, nome da rota asc) | `Page<ReportSummaryResponse>` | — |
 | GET | `/api/reports/{id}` | ADMIN | — | `ReportDetailResponse` | `404` |
+| GET | `/api/me/reports` | STUDENT | — | `StudentReportSummaryResponse[]` `{id, listDate, routeName, totalEntries}` (RN17) | — |
+| GET | `/api/me/reports/{id}` | STUDENT | — | `StudentReportDetailResponse` `{id, listDate, routeName, totalEntries, roundTrip, toCampus, fromCampus, passengers[{fullName, tripType, addedByAdmin}], proposedVehicles[{label, capacity}], capacityShortfall}` | `404` (fora da janela, de outra rota ou inexistente) |
 | POST | `/api/notifications` | ADMIN | `{title, body, imageUrl?, scope, routeId?}` | `Notification` | `400 VALIDATION_ERROR` |
 | POST | `/api/notifications/upload-image` | ADMIN | multipart | `{imageUrl}` | — |
 | GET | `/api/notifications` | Autenticado | `?page&size` | `Page<Notification>` (filtrado por escopo/rota) | — |

@@ -16,6 +16,7 @@ import '../membership/widgets/no_route_card.dart';
 import '../membership/widgets/route_selector.dart';
 import '../notifications/screens/notifications_inbox_screen.dart';
 import '../reports/screens/my_attendance_screen.dart';
+import '../reports/screens/student_reports_screen.dart';
 import '../warnings/screens/warnings_screen.dart';
 import 'my_route_screen.dart';
 import 'my_routes_screen.dart';
@@ -153,6 +154,12 @@ class StudentHomeScreen extends StatelessWidget {
                         icon: Icons.event_available_outlined,
                         label: 'Minhas idas',
                         onTap: () => _open(context, const MyAttendanceScreen()),
+                      ),
+                      FeatureCard(
+                        icon: Icons.assessment_outlined,
+                        label: 'Relatórios',
+                        onTap: () =>
+                            _open(context, const StudentReportsScreen()),
                       ),
                       FeatureCard(
                         icon: Icons.report_gmailerrorred_outlined,

@@ -20,6 +20,7 @@ import java.time.*;
 import java.util.List;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -154,6 +155,20 @@ class SchedulerUseCaseImplTest {
         schedulerAt(FRIDAY, LocalTime.of(0, 5)).close();
 
         verify(generateReportUseCase).execute(reaberta);
+    }
+
+    @Test
+    void listaReabertaNaSextaFechaNoSabadoAMeiaNoiteERecalcula() {
+        Route route = Route.builder().id(ROUTE_ID).name("Rota Universitária de Formiga")
+                .openTime(LocalTime.of(5, 30)).closeTime(LocalTime.of(16, 0)).isActive(true).build();
+        DailyList reabertaNaSexta = DailyList.builder().id(UUID.randomUUID()).route(route)
+                .date(FRIDAY).status(ListStatus.OPEN).manualOverride(true).build();
+        when(dailyListRepository.findAllByStatus(ListStatus.OPEN)).thenReturn(List.of(reabertaNaSexta));
+
+        schedulerAt(SATURDAY, LocalTime.MIDNIGHT).close();
+
+        assertThat(reabertaNaSexta.getStatus()).isEqualTo(ListStatus.CLOSED);
+        verify(generateReportUseCase).execute(reabertaNaSexta);
     }
 
     @Test

@@ -39,4 +39,11 @@ class ReportControllerTest extends WebMvcTestSupport {
                 Sort.Order.asc("dailyList.route.name"));
         assertThat(pageable.getValue().getPageSize()).isEqualTo(20);
     }
+
+    @Test
+    void alunoContinuaSemAcessoAoRelatorioDoAdmin() throws Exception {
+        mvc.perform(get("/api/reports").with(student())).andExpect(status().isForbidden());
+        mvc.perform(get("/api/reports/" + java.util.UUID.randomUUID()).with(student()))
+                .andExpect(status().isForbidden());
+    }
 }
