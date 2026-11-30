@@ -138,6 +138,18 @@ jobs:
       - name: Testes
         run: flutter test --coverage
 
+      # O lcov completo (linha a linha), não só o total: é o que permite achar
+      # qual linha mudou quando a cobertura oscila entre execuções do mesmo
+      # código. Sobe mesmo com o gate reprovando, e com a tentativa no nome
+      # para cada re-execução do job guardar o seu.
+      - name: Publicar lcov
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-app-lcov-${{ github.run_attempt }}
+          path: smartboarding_app/coverage/lcov.info
+          if-no-files-found: ignore
+
       - name: Gate de cobertura
         run: ./scripts/coverage-gate.sh
 
