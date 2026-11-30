@@ -37,7 +37,55 @@ t_compare() {
   compara compare_varias_uma_cai_reprova      "a=1/2\nb=1/2"      1 "a=2/2\nb=0/2"
 }
 
+# ---- app: coverage-lib.sh / coverage-measure.sh / coverage-gate.sh ----
+APP_SCRIPTS="$RAIZ/smartboarding_app/scripts"
+
+lcov_fixture() { # $1 = separador de caminho
+  local s="$1"
+  cat <<LCOV
+SF:lib${s}core${s}providers${s}a.dart
+DA:1,1
+LF:10
+LH:8
+end_of_record
+SF:lib/features/x/services/b.dart
+LF:10
+LH:5
+end_of_record
+SF:lib${s}features${s}x${s}screens${s}c.dart
+LF:20
+LH:2
+end_of_record
+LCOV
+}
+
+t_app() {
+  lcov_fixture '\' > "$TMP/win.info"
+  lcov_fixture '/' > "$TMP/posix.info"
+  local saida_win saida_posix
+  saida_win="$(bash "$APP_SCRIPTS/coverage-measure.sh" "$TMP/win.info" 2>&1)"
+  if [ "$saida_win" = "$(printf 'app_global=15/40\napp_logica=13/20')" ]; then
+    ok app_measure_normaliza_barras
+  else
+    falha app_measure_normaliza_barras "$saida_win"
+  fi
+  saida_posix="$(bash "$APP_SCRIPTS/coverage-measure.sh" "$TMP/posix.info" 2>&1)"
+  if [ "$saida_posix" = "$saida_win" ]; then
+    ok app_measure_mesmo_resultado_com_barra_normal
+  else
+    falha app_measure_mesmo_resultado_com_barra_normal "$saida_posix"
+  fi
+  local saida code
+  saida="$(MIN_FILES=1 MIN_PCT=0 MIN_LOGIC_PCT=0 bash "$APP_SCRIPTS/coverage-gate.sh" "$TMP/win.info" 2>&1)"; code=$?
+  if [ "$code" -eq 0 ] && [[ "$saida" == *"Cobertura lógica:  65.0% (13/20 linhas, 2 arquivos)"* ]]; then
+    ok gate_conta_logica_com_barra_invertida
+  else
+    falha gate_conta_logica_com_barra_invertida "exit $code: $saida"
+  fi
+}
+
 t_compare
+t_app
 
 echo "$passou passaram, $falhou falharam"
 [ "$falhou" -eq 0 ]

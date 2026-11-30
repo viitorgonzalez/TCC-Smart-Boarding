@@ -26,28 +26,18 @@ if find "$LCOV" -mmin +60 | grep -q .; then
   exit 1
 fi
 
-medir() {
-  awk -F: -v filtro="$1" '
-    /^SF:/ { conta = (filtro == "" || index($0, filtro) > 0) }
-    /^LH:/ { if (conta) lh += $2 }
-    /^LF:/ { if (conta) { lf += $2; arquivos++ } }
-    END { print lh+0, lf+0, arquivos+0 }
-  ' "$LCOV"
-}
+# shellcheck source=coverage-lib.sh
+source "$(dirname "$0")/coverage-lib.sh"
 
 pct() { awk -v c="$1" -v t="$2" 'BEGIN{ printf "%.1f", (t ? 100*c/t : 0) }'; }
 
-read -r covered total files <<<"$(medir "")"
+read -r covered total files <<<"$(medir "$LCOV" "")"
 if [ "$total" -eq 0 ]; then
   echo "gate de cobertura: relatório sem linhas medidas" >&2
   exit 1
 fi
 
-logic_c=0; logic_t=0; logic_f=0
-for pasta in /providers/ /services/ /models/ /utils/; do
-  read -r c t f <<<"$(medir "$pasta")"
-  logic_c=$((logic_c + c)); logic_t=$((logic_t + t)); logic_f=$((logic_f + f))
-done
+read -r logic_c logic_t logic_f <<<"$(medir_logica "$LCOV")"
 
 global_pct=$(pct "$covered" "$total")
 logic_pct=$(pct "$logic_c" "$logic_t")
