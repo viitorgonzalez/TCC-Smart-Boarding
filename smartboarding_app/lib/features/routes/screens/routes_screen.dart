@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../core/utils/app_clock.dart';
 import '../../institutions/providers/institution_provider.dart';
 import '../../../core/widgets/async_builder.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -32,7 +33,7 @@ class _RoutesScreenState extends State<RoutesScreen> {
 
   Future<void> _loadTodayLists() async {
     try {
-      final lists = await ListService().getListsByDate(DateTime.now());
+      final lists = await ListService().getListsByDate(relogioDoApp.now());
       if (!mounted) return;
       setState(() => _todayLists = {for (final l in lists) l.routeId: l});
     } catch (_) {}

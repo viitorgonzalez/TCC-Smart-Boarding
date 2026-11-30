@@ -41,6 +41,9 @@ dependencies:
   flutter_map: ^8.1.1
   latlong2: ^0.9.1
   google_sign_in: ^7.2.0
+  # Hora atual via clock.now(): os testes fixam o relogio (test/flutter_test_config.dart)
+  # e a cobertura nao varia com o horario da run.
+  clock: ^1.1.2
 
 dev_dependencies:
   flutter_test:

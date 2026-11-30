@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/app_clock.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/confirm_dialog.dart';
@@ -56,7 +57,7 @@ class _DailyListSectionState extends State<DailyListSection> {
   Future<void> _reload({bool mostrarCarregando = false}) async {
     if (mostrarCarregando) setState(() => _loading = true);
     try {
-      final lists = await _service.getListsByDate(DateTime.now());
+      final lists = await _service.getListsByDate(relogioDoApp.now());
       if (!mounted) return;
       setState(() {
         _list = lists.where((l) => l.routeId == widget.routeId).firstOrNull;
@@ -184,7 +185,7 @@ class _DailyListSectionState extends State<DailyListSection> {
     if (list == null) {
       return NoListTodayCard(
         onCreate: () => _run(
-          () => _service.createList(widget.routeId, DateTime.now()),
+          () => _service.createList(widget.routeId, relogioDoApp.now()),
           'Lista criada',
         ),
       );

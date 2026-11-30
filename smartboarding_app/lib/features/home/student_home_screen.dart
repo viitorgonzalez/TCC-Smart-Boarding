@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../core/providers/auth_provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/text/names.dart';
+import '../../core/utils/app_clock.dart';
 import '../../core/utils/async_value.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_header.dart';
@@ -23,7 +24,7 @@ class StudentHomeScreen extends StatelessWidget {
   const StudentHomeScreen({super.key});
 
   String _greeting() {
-    final hour = DateTime.now().hour;
+    final hour = relogioDoApp.now().hour;
     if (hour < 12) return 'Bom dia,';
     if (hour < 18) return 'Boa tarde,';
     return 'Boa noite,';
