@@ -74,7 +74,13 @@ Future<void> abrirHome(
         ChangeNotifierProvider.value(value: lists),
         ChangeNotifierProvider(create: (_) => MeProvider()),
       ],
-      child: const MaterialApp(home: StudentHomeScreen()),
+      // Sem const de propósito. Com a tela criada só por `const`, a linha do
+      // construtor contava ou não como coberta conforme o que rodava junto na
+      // suíte (no CI, 0 em 4 rodadas da suíte inteira, 1 com o teste isolado),
+      // e o gate de cobertura oscilava 1 linha. Construída em tempo de
+      // execução, ela é coberta sempre (4 de 4 na suíte inteira).
+      // ignore: prefer_const_constructors
+      child: MaterialApp(home: StudentHomeScreen()),
     ),
   );
   await tester.pump(const Duration(milliseconds: 50));
