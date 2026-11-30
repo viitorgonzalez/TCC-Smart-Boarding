@@ -15,6 +15,7 @@ import com.smartboarding.smartboarding_api.domain.user.entity.Role;
 import com.smartboarding.smartboarding_api.domain.user.entity.User;
 import com.smartboarding.smartboarding_api.domain.user.port.out.UserRepositoryPort;
 import com.smartboarding.smartboarding_api.domain.vehicle.port.out.VehicleRepositoryPort;
+import com.smartboarding.smartboarding_api.domain.vehicle.service.SeatDemand;
 import com.smartboarding.smartboarding_api.domain.vehicle.service.VehicleAllocator;
 import com.smartboarding.smartboarding_api.infrastructure.web.list.dto.ListResponse;
 import org.springframework.stereotype.Component;
@@ -139,7 +140,8 @@ public class ListResponseAssembler {
 
     private ProposedInfo alocacaoAoVivo(DailyList list, long confirmados) {
         var frota = vehicleRepository.findAllByRouteId(list.getRoute().getId());
-        var alocacao = VehicleAllocator.allocate(frota, (int) confirmados);
+        var alocacao = VehicleAllocator.allocate(frota,
+                SeatDemand.of(listEntryRepository.findAllByDailyListIdAndIsActiveTrue(list.getId())));
         return new ProposedInfo(
                 alocacao.vehicles().stream()
                         .map(v -> new ListResponse.VehicleSummary(v.getLabel(), v.getCapacity()))

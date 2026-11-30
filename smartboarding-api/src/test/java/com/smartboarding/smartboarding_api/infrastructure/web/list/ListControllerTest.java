@@ -499,6 +499,25 @@ class ListControllerTest extends WebMvcTestSupport {
         verify(addEntryUseCase).add(STUDENT_ID, LIST_ID, TripType.ROUND_TRIP);
     }
 
+    /// A proposta ao vivo dimensiona pela direção de cada inscrição: o stub
+    /// precisa da lista, não só da contagem.
+    private void inscritosAtivos(int idaEVolta, int soIda, int soVolta) {
+        var entries = new java.util.ArrayList<ListEntry>();
+        java.util.function.BiConsumer<Integer, TripType> add = (n, tipo) -> {
+            for (int i = 0; i < n; i++) {
+                entries.add(ListEntry.builder().id(UUID.randomUUID()).tripType(tipo).isActive(true)
+                        .user(User.builder().id(UUID.randomUUID()).institutionId(INSTITUTION_ID).build())
+                        .build());
+            }
+        };
+        add.accept(idaEVolta, TripType.ROUND_TRIP);
+        add.accept(soIda, TripType.TO_CAMPUS);
+        add.accept(soVolta, TripType.FROM_CAMPUS);
+        when(listEntryRepository.findAllByDailyListIdAndIsActiveTrue(LIST_ID)).thenReturn(entries);
+        when(listEntryRepository.countByDailyListIdAndIsActiveTrue(LIST_ID))
+                .thenReturn((long) entries.size());
+    }
+
     private void frota(int... capacidades) {
         var veiculos = new java.util.ArrayList<Vehicle>();
         for (int i = 0; i < capacidades.length; i++) {
@@ -513,7 +532,7 @@ class ListControllerTest extends WebMvcTestSupport {
     void listaAbertaJaTrazOVeiculoRecomendado() throws Exception {
         frota(45, 15);
         when(findListUseCase.findTodayLists(STUDENT_ID)).thenReturn(List.of(lista()));
-        when(listEntryRepository.countByDailyListIdAndIsActiveTrue(LIST_ID)).thenReturn(10L);
+        inscritosAtivos(10, 0, 0);
 
         mvc.perform(get("/api/lists/today").with(student()))
                 .andExpect(status().isOk())
@@ -526,7 +545,7 @@ class ListControllerTest extends WebMvcTestSupport {
     void aRecomendacaoAcompanhaOTotalDeConfirmados() throws Exception {
         frota(45, 15);
         when(findListUseCase.findTodayLists(STUDENT_ID)).thenReturn(List.of(lista()));
-        when(listEntryRepository.countByDailyListIdAndIsActiveTrue(LIST_ID)).thenReturn(40L);
+        inscritosAtivos(40, 0, 0);
 
         mvc.perform(get("/api/lists/today").with(student()))
                 .andExpect(jsonPath("$.data[0].proposedVehicles.length()").value(1))
@@ -537,10 +556,22 @@ class ListControllerTest extends WebMvcTestSupport {
     void frotaInsuficienteAparaceComoFaltaDeLugar() throws Exception {
         frota(15);
         when(findListUseCase.findTodayLists(STUDENT_ID)).thenReturn(List.of(lista()));
-        when(listEntryRepository.countByDailyListIdAndIsActiveTrue(LIST_ID)).thenReturn(20L);
+        inscritosAtivos(20, 0, 0);
 
         mvc.perform(get("/api/lists/today").with(student()))
                 .andExpect(jsonPath("$.data[0].capacityShortfall").value(5));
+    }
+
+    @Test
+    void listaAbertaPropoeVeiculoPeloMaiorSentido() throws Exception {
+        frota(44, 15);
+        when(findListUseCase.findTodayLists(STUDENT_ID)).thenReturn(List.of(lista()));
+        inscritosAtivos(0, 30, 30);
+
+        mvc.perform(get("/api/lists/today").with(student()))
+                .andExpect(jsonPath("$.data[0].proposedVehicles.length()").value(1))
+                .andExpect(jsonPath("$.data[0].proposedVehicles[0].capacity").value(44))
+                .andExpect(jsonPath("$.data[0].capacityShortfall").value(0));
     }
 
     @Test

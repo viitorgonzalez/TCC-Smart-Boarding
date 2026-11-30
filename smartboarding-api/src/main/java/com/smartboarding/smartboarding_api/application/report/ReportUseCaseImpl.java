@@ -11,6 +11,7 @@ import com.smartboarding.smartboarding_api.domain.report.port.in.GenerateReportU
 import com.smartboarding.smartboarding_api.domain.report.port.out.ReportRepositoryPort;
 import com.smartboarding.smartboarding_api.shared.exception.NotFoundException;
 import com.smartboarding.smartboarding_api.domain.vehicle.port.out.VehicleRepositoryPort;
+import com.smartboarding.smartboarding_api.domain.vehicle.service.SeatDemand;
 import com.smartboarding.smartboarding_api.domain.vehicle.service.VehicleAllocator;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -82,7 +83,7 @@ public class ReportUseCaseImpl implements FindReportUseCase, GenerateReportUseCa
         }
 
         var allocation = VehicleAllocator.allocate(
-                vehicleRepository.findAllByRouteId(dailyList.getRoute().getId()), entries.size());
+                vehicleRepository.findAllByRouteId(dailyList.getRoute().getId()), SeatDemand.of(entries));
         String proposedJson;
         try {
             proposedJson = objectMapper.writeValueAsString(allocation.vehicles().stream()

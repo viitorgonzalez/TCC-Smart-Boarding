@@ -147,6 +147,21 @@ class ReportUseCaseImplTest {
     }
 
     @Test
+    void propostaDimensionaPeloMaiorSentidoNaoPeloTotal() {
+        frota(vehicle("Ônibus 01", 44), vehicle("Van 01", 15));
+        var entries = new java.util.ArrayList<ListEntry>();
+        for (int i = 0; i < 30; i++) entries.add(entry("Ida" + i, TripType.TO_CAMPUS));
+        for (int i = 0; i < 30; i++) entries.add(entry("Volta" + i, TripType.FROM_CAMPUS));
+        inscritos(entries.toArray(ListEntry[]::new));
+
+        Report report = useCase.execute(dailyList);
+
+        assertThat(report.getTotalEntries()).isEqualTo(60);
+        assertThat(report.getProposedVehicles()).contains("Ônibus 01").doesNotContain("Van 01");
+        assertThat(report.getCapacityShortfall()).isZero();
+    }
+
+    @Test
     void frotaInsuficienteRegistraQuantosFicaramSemLugar() {
         frota(vehicle("Van 01", 15));
         ListEntry[] muitos = new ListEntry[20];
