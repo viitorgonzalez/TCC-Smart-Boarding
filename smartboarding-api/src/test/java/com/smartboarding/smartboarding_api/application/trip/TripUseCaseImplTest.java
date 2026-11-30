@@ -330,4 +330,31 @@ class TripUseCaseImplTest {
     private static com.smartboarding.smartboarding_api.domain.list.entity.DailyList daListaDoTrajeto() {
         return org.mockito.ArgumentMatchers.argThat(l -> l != null && LIST_ID.equals(l.getId()));
     }
+
+    // RF13 / UC do trajeto: cada ação avisa os inscritos, inclusive as que o
+    // sistema dispara sozinho ao marcar o último ponto de cada perna.
+    @Test
+    void idaConcluidaAvisaOsInscritos() {
+        rotaComDoisPontos();
+        when(dailyListRepository.findById(LIST_ID))
+                .thenReturn(Optional.of(listWith(NOW.minusMinutes(30), null)));
+        jaMarcados(TripLeg.OUTBOUND, MAIN_STOP, SEGUNDO_PONTO);
+
+        useCase.checkpoint(LIST_ID, SEGUNDO_PONTO);
+
+        verify(publishNotificationUseCase).publishForList(eq("Ida concluída"), anyString(), daListaDoTrajeto(), anyInt());
+    }
+
+    @Test
+    void fimPeloUltimoPontoDaVoltaAvisaOsInscritos() {
+        rotaComDoisPontos();
+        var naVolta = listWith(NOW.minusHours(3), null);
+        naVolta.setOutboundFinishedAt(NOW.minusHours(1));
+        when(dailyListRepository.findById(LIST_ID)).thenReturn(Optional.of(naVolta));
+        jaMarcados(TripLeg.RETURN, SEGUNDO_PONTO, MAIN_STOP);
+
+        useCase.checkpoint(LIST_ID, MAIN_STOP);
+
+        verify(publishNotificationUseCase).publishForList(eq("Trajeto finalizado"), anyString(), daListaDoTrajeto(), anyInt());
+    }
 }

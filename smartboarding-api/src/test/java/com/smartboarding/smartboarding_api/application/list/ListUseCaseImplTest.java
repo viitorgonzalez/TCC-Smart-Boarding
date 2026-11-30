@@ -26,7 +26,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -397,5 +397,16 @@ class ListUseCaseImplTest {
                 .add(aluno.getId(), list.getId(), TripType.ROUND_TRIP);
 
         assertThat(entry.isAddedByAdmin()).isFalse();
+    }
+
+    @Test
+    void inscricaoConfirmadaAvisaOAluno() {
+        var list = listWithCloseTime(LocalTime.of(16, 0), TODAY);
+        var id = stubList(list);
+        UUID aluno = UUID.randomUUID();
+
+        useCaseAt(LocalTime.of(15, 59)).add(aluno, id, TripType.ROUND_TRIP);
+
+        verify(sendToUserUseCase).execute(eq(aluno), eq("Inscrição confirmada"), anyString());
     }
 }
