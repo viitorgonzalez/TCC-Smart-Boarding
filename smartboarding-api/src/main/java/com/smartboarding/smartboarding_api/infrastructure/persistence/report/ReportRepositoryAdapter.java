@@ -21,5 +21,9 @@ public class ReportRepositoryAdapter implements ReportRepositoryPort {
     @Override public Report save(Report report) { return jpa.save(report); }
     @Override public Optional<Report> findById(UUID id) { return jpa.findById(id); }
     @Override public Page<Report> findAll(Pageable pageable) { return jpa.findAll(pageable); }
+    @Override public java.util.List<Report> findRecentByRoutes(java.util.Collection<UUID> routeIds,
+                                                               java.time.LocalDate from) {
+        return jpa.findRecentByRoutes(routeIds, from);
+    }
     @Override public java.util.Optional<Report> findByDailyListId(java.util.UUID dailyListId) { return jpa.findByDailyList_Id(dailyListId); }
 }

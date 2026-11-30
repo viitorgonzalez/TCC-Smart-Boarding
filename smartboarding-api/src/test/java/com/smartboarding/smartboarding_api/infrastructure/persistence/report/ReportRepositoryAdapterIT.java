@@ -45,6 +45,29 @@ class ReportRepositoryAdapterIT {
                 .totalEntries(1).snapshotData("[]").proposedVehicles("[]").build());
     }
 
+    private Route rota(String nome) {
+        return routeRepository.save(Route.builder()
+                .name(nome + " " + UUID.randomUUID()).isActive(true)
+                .openTime(LocalTime.MIDNIGHT).closeTime(LocalTime.of(16, 0)).build());
+    }
+
+    @Test
+    void consultaDoAlunoRespeitaRotaJanelaEOrdem() {
+        Route a = rota("A");
+        Route b = rota("B");
+        Report aNaJanela = relatorio(a, LocalDate.of(2026, 10, 8));
+        relatorio(a, LocalDate.of(2026, 10, 7));
+        Report bNaJanela = relatorio(b, LocalDate.of(2026, 10, 10));
+
+        var soA = reportRepository.findRecentByRoutes(java.util.List.of(a.getId()), LocalDate.of(2026, 10, 8));
+        var aEB = reportRepository.findRecentByRoutes(
+                java.util.List.of(a.getId(), b.getId()), LocalDate.of(2026, 10, 8));
+
+        assertThat(soA).extracting(Report::getId).containsExactly(aNaJanela.getId());
+        assertThat(aEB).extracting(Report::getId).containsExactly(bNaJanela.getId(), aNaJanela.getId());
+        assertThat(aEB.get(0).getDailyList().getRoute().getName()).startsWith("B ");
+    }
+
     @Test
     void relatorioRecalculadoNaoPulaParaOTopo() {
         Route route = routeRepository.save(Route.builder()
