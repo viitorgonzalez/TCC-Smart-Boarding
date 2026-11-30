@@ -291,7 +291,9 @@ Contextos (`<contexto>`): `user`, `route`, `institution`, `vehicle`, `stop`, `li
 - **RN3** — Entrar/sair de uma lista só é permitido com `status=OPEN`, **na lista de hoje e antes
   do `closeTime` da rota** (as três condições são checadas no use case, não só a flag) — fora disso, erro
   `LIST_CLOSED`. Exceção: lista reaberta ou criada pelo admin fora do horário (`manual_override`,
-  RN24) dispensa só o `closeTime`; status e data continuam valendo.
+  RN24) dispensa só o `closeTime`; status e data continuam valendo. A regra mora numa função só,
+  `DailyList.acceptsChangesAt`: ela decide a recusa e o campo `acceptingEntries` da
+  `ListResponse`, que o app usa em vez de recalcular pelo `closeTime` — os dois nunca discordam.
 - **RN4** — Uma inscrição por (usuário, lista) — reentrar numa lista onde o usuário já tem
   inscrição **reativa** o registro existente (idempotente, não gera conflito) e atualiza o
   `tripType` se vier diferente.
@@ -527,7 +529,7 @@ Contextos (`<contexto>`): `user`, `route`, `institution`, `vehicle`, `stop`, `li
 | CRUD | `/api/institutions` | ADMIN (write) / Autenticado (read) | `{name, address, latitude, longitude, routeId?}` | `Institution[]` / `Institution` | `409 INSTITUTION_ALREADY_LINKED` |
 | CRUD | `/api/routes/{id}/vehicles` | ADMIN | `{type, capacity}` | `Vehicle[]` / `Vehicle` | `404` |
 | CRUD | `/api/routes/{id}/stops` | ADMIN (write) / Autenticado (read) | `{name, latitude, longitude, isMainPoint, order}` | `Stop[]` / `Stop` | `404` |
-| GET | `/api/lists/today` | Autenticado | — | `ListResponse[]` (filtrado pela rota do usuário, se `STUDENT`) | — |
+| GET | `/api/lists/today` | Autenticado | — | `ListResponse[]` (filtrado pela rota do usuário, se `STUDENT`; cada item traz `acceptingEntries`, RN3) | — |
 | GET | `/api/lists/{id}` | Autenticado | — | `ListResponse` | `404`, `403 NOT_IN_ROUTE` (STUDENT fora da rota da lista) |
 | POST | `/api/lists/{id}/entries` | Autenticado | `{tripType?}` (default `ROUND_TRIP`) | `201 EntryResponse` | `400 LIST_CLOSED`, `404`, `403 ACCOUNT_EXPIRED` |
 | DELETE | `/api/lists/{id}/entries` | Autenticado | — | `{success:true}` | `400 LIST_CLOSED`, `404` |

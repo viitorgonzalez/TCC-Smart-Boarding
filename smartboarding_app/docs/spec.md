@@ -84,11 +84,16 @@ Detalhe completo em [`specs/autenticacao/signup-e-entrada-na-rota.md`](./specs/a
 
 - Entrar/sair da lista só é permitido com a lista `OPEN`. Fora da janela, a tela mostra o
   horário real de fechamento daquela rota (não um horário fixo genérico — cada rota tem o seu).
-- `DailyList.acceptsChanges` (não só `status == OPEN`) decide se o botão de entrar/sair aparece:
-  a lista só vira `CLOSED` de fato na próxima varredura do agendador (até 5 min depois do
-  horário) — olhar só o `status` deixaria o botão vivo nessa janela, e o toque morreria em `400
-  LIST_CLOSED`. Horário de fechamento desconhecido (`closeTime` nulo) não é tratado como horário
-  vencido: sem ele, vale só o `status`.
+- `DailyList.acceptsChanges` (não só `status == OPEN`) decide se o botão de entrar/sair aparece,
+  e quem decide é a API: o campo `acceptingEntries` da resposta, calculado pela mesma regra que
+  recusa a inscrição. O app **não recalcula pelo `closeTime`** — se recalculasse, a lista aberta
+  pelo admin fora do horário (reaberta ou criada depois do fechamento, monografia 4.7.1) apareceria
+  como "Lista fechada" enquanto a API aceitava a entrada. Resposta sem o campo = fechada.
+  A única conta local é o encerramento ao vivo: se o horário passa com a tela aberta, a lista
+  normal some na hora (a varredura só a fecha de fato até 5 min depois), sem esperar a próxima
+  recarga. A aberta fora do horário (`openedOutsideHours`: aceitava já depois do horário quando a
+  resposta chegou) vale até o fim do dia, e o contador mostra "Aberta pelo admin fora do horário ·
+  aceita entradas até o fim do dia". Horário desconhecido (`closeTime` nulo): vale só o campo.
 - Uma inscrição ativa por (aluno, lista do dia). Sair é soft-delete — o aluno pode reentrar na
   mesma lista, no mesmo dia, enquanto ela estiver aberta.
 - Contagem de inscritos exibida = inscrições ativas.
@@ -352,6 +357,8 @@ mensagens em foreground via `flutter_local_notifications`, trata background/term
 - Fixture de lista/rota em teste de widget evita cravar `closeTime`: com um horário fixo,
   `DailyList.acceptsChanges` vira falso depois dele e o card inteiro muda de aparência — o teste
   passaria de manhã e falharia à noite (ou vice-versa) dependendo da hora em que rodasse.
+  Fixture de lista que aceita entrada manda `acceptingEntries: true`: sem o campo, a lista vale
+  como fechada.
 - Dentro de `testWidgets` o relógio é falso, e o `Dio` pendura a requisição nos timers de
   connect/receive — um `await` direto nunca voltaria. Testes que precisam de uma chamada de rede
   de verdade antes de montar a árvore (ex.: carregar um provider) usam `tester.runAsync(...)`
