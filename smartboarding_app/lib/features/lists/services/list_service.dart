@@ -56,10 +56,23 @@ class ListService {
         .toList();
   }
 
-  Future<void> createList(String routeId, DateTime date) async {
+  /// [reason] só vai quando a lista de hoje é criada depois do horário de
+  /// fechamento da rota (abertura fora do horário).
+  Future<void> createList(
+    String routeId,
+    DateTime date, {
+    String? reason,
+  }) async {
     final iso =
         '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
-    await _dio.post('/api/lists', data: {'routeId': routeId, 'date': iso});
+    await _dio.post(
+      '/api/lists',
+      data: {
+        'routeId': routeId,
+        'date': iso,
+        if (reason != null && reason.isNotEmpty) 'reason': reason,
+      },
+    );
   }
 
   Future<void> setListStatus(

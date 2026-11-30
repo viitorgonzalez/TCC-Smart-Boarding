@@ -144,6 +144,19 @@ class SchedulerUseCaseImplTest {
     }
 
     @Test
+    void fechamentoPeloSchedulerDepoisDeReaberturaRecalcula() {
+        Route route = Route.builder().id(ROUTE_ID).name("Rota Universitária de Formiga")
+                .openTime(LocalTime.of(5, 30)).closeTime(LocalTime.of(16, 0)).isActive(true).build();
+        DailyList reaberta = DailyList.builder().id(UUID.randomUUID()).route(route)
+                .date(FRIDAY.minusDays(1)).status(ListStatus.OPEN).manualOverride(true).build();
+        when(dailyListRepository.findAllByStatus(ListStatus.OPEN)).thenReturn(List.of(reaberta));
+
+        schedulerAt(FRIDAY, LocalTime.of(0, 5)).close();
+
+        verify(generateReportUseCase).execute(reaberta);
+    }
+
+    @Test
     void naoAbreNoFimDeSemana() {
         routeOpeningAt(LocalTime.of(5, 30));
 

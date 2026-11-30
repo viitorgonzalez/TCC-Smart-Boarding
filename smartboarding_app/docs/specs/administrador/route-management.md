@@ -23,7 +23,8 @@ mesmo formulário.
 - Desativar: `DELETE /api/routes/{id}` (soft-delete).
 - Sub-seções do form: `CRUD /api/institutions` (com `routeId`), `CRUD /api/routes/{id}/vehicles`,
   `CRUD /api/routes/{id}/stops`.
-- Lista do dia da rota: `GET /api/lists?date=<hoje>` (filtrada pelo `routeId`), `POST /api/lists`,
+- Lista do dia da rota: `GET /api/lists?date=<hoje>` (filtrada pelo `routeId`),
+  `POST /api/lists {routeId, date, reason?}`,
   `PATCH /api/lists/{id} {status, reason}`, `DELETE /api/lists/{id}`.
 - Avisos automáticos: `CRUD /api/notifications/scheduled` (`?routeId=` no GET).
 
@@ -60,7 +61,8 @@ mesmo formulário.
     status, total de inscritos, divisão por instituição, atalho pros inscritos, abrir/fechar
     manualmente e apagar. O agendador cria a lista automaticamente no horário de abertura; o
     botão manual de criar existe pro admin cobrir data extra ou corrigir uma lista que não foi
-    criada. Recarregar essa seção (depois de fechar/reabrir, mudar horário etc.) não troca o
+    criada. Se o horário de fechamento da rota já passou, criar é abrir fora do horário: o botão
+    pede o motivo (`create_list_action.dart`), que vai no aviso aos alunos; cancelar não cria. Recarregar essa seção (depois de fechar/reabrir, mudar horário etc.) não troca o
     card por um esqueleto de novo, só na primeira carga — trocar a cada reload faria a seção
     piscar sem necessidade; o card novo substitui o atual em silêncio.
   - **Avisos automáticos** — aviso recorrente por rota (frequência `DAILY`/`WEEKDAYS`/`WEEKLY`,

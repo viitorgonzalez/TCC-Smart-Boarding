@@ -1,6 +1,7 @@
 package com.smartboarding.smartboarding_api.application.warning;
 
 import com.smartboarding.smartboarding_api.domain.list.entity.DailyList;
+import com.smartboarding.smartboarding_api.domain.list.entity.ListStatus;
 import com.smartboarding.smartboarding_api.domain.list.entity.ListEntry;
 import com.smartboarding.smartboarding_api.domain.list.entity.TripType;
 import com.smartboarding.smartboarding_api.domain.list.port.out.DailyListRepositoryPort;
@@ -9,6 +10,7 @@ import com.smartboarding.smartboarding_api.domain.notification.port.in.SendToUse
 import com.smartboarding.smartboarding_api.domain.user.entity.User;
 import com.smartboarding.smartboarding_api.domain.user.port.out.UserRepositoryPort;
 import com.smartboarding.smartboarding_api.domain.warning.entity.Warning;
+import com.smartboarding.smartboarding_api.domain.report.port.in.GenerateReportUseCase;
 import com.smartboarding.smartboarding_api.domain.warning.port.in.EnrollByAdminUseCase;
 import com.smartboarding.smartboarding_api.domain.warning.port.in.ManageWarningUseCase;
 import com.smartboarding.smartboarding_api.domain.warning.port.out.WarningRepositoryPort;
@@ -33,17 +35,20 @@ public class WarningUseCaseImpl implements ManageWarningUseCase, EnrollByAdminUs
     private final ListEntryRepositoryPort listEntryRepository;
     private final UserRepositoryPort userRepository;
     private final SendToUserUseCase sendToUserUseCase;
+    private final GenerateReportUseCase generateReportUseCase;
 
     public WarningUseCaseImpl(WarningRepositoryPort warningRepository,
                               DailyListRepositoryPort dailyListRepository,
                               ListEntryRepositoryPort listEntryRepository,
                               UserRepositoryPort userRepository,
-                              SendToUserUseCase sendToUserUseCase) {
+                              SendToUserUseCase sendToUserUseCase,
+                              GenerateReportUseCase generateReportUseCase) {
         this.warningRepository = warningRepository;
         this.dailyListRepository = dailyListRepository;
         this.listEntryRepository = listEntryRepository;
         this.userRepository = userRepository;
         this.sendToUserUseCase = sendToUserUseCase;
+        this.generateReportUseCase = generateReportUseCase;
     }
 
     @Override
@@ -84,6 +89,9 @@ public class WarningUseCaseImpl implements ManageWarningUseCase, EnrollByAdminUs
         entry.setTripType(tripType);
         entry.setAddedByAdmin(true);
         ListEntry saved = listEntryRepository.save(entry);
+        if (list.getStatus() == ListStatus.CLOSED) {
+            recalcularRelatorio(list);
+        }
 
         if (issueWarning) {
             String reason = warningReason == null || warningReason.isBlank()
@@ -99,6 +107,16 @@ public class WarningUseCaseImpl implements ManageWarningUseCase, EnrollByAdminUs
             log.info("Advertência emitida para o usuário {} na lista {}", userId, listId);
         }
         return saved;
+    }
+
+    /// Lista fechada já tem relatório: quem o admin inclui depois precisa
+    /// aparecer nele, marcado como "Incluído pelo admin" (seções 5.1.7 e 5.1.10).
+    private void recalcularRelatorio(DailyList list) {
+        try {
+            generateReportUseCase.execute(list);
+        } catch (Exception e) {
+            log.error("Erro ao recalcular relatório da lista {}: {}", list.getId(), e.getMessage());
+        }
     }
 
     private void notifyWarned(User user, String reason) {

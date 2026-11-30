@@ -114,7 +114,7 @@ public class ListController {
 
     @PostMapping
     public ResponseEntity<ApiResponse<?>> create(@RequestBody @Valid CreateListRequest request) {
-        var created = manageDailyListUseCase.create(request.routeId(), request.date());
+        var created = manageDailyListUseCase.create(request.routeId(), request.date(), request.reason());
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.data(Map.of("id", created.getId().toString())));
     }

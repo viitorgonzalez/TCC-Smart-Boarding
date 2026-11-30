@@ -16,6 +16,7 @@ import 'daily_list_schedule_card.dart';
 import '../../trip/providers/trip_provider.dart';
 import '../../trip/screens/trip_screen.dart';
 import '../../trip/services/trip_service.dart';
+import 'create_list_action.dart';
 import 'no_list_today_card.dart';
 import '../models/daily_list_model.dart';
 import '../screens/admin_list_entries_screen.dart';
@@ -78,6 +79,16 @@ class _DailyListSectionState extends State<DailyListSection> {
     } catch (e) {
       if (mounted) showErrorSnackBar(context, AppException.fromError(e));
     }
+  }
+
+  Future<void> _createList() async {
+    final reason = await pedirMotivoSeForaDoHorario(context, widget.closeTime);
+    if (reason == null || !mounted) return;
+    final hoje = relogioDoApp.now();
+    await _run(
+      () => _service.createList(widget.routeId, hoje, reason: reason),
+      'Lista criada',
+    );
   }
 
   Future<void> _toggleStatus(DailyList list) async {
@@ -183,12 +194,7 @@ class _DailyListSectionState extends State<DailyListSection> {
   Widget _listCard() {
     final list = _list;
     if (list == null) {
-      return NoListTodayCard(
-        onCreate: () => _run(
-          () => _service.createList(widget.routeId, relogioDoApp.now()),
-          'Lista criada',
-        ),
-      );
+      return NoListTodayCard(onCreate: _createList);
     }
 
     return AppCard(

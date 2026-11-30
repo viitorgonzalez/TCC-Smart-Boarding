@@ -49,6 +49,7 @@ class DailyListAdminUseCaseImplTest {
     @Mock ReportRepositoryPort reportRepository;
     @Mock RouteRepositoryPort routeRepository;
     @Mock PublishNotificationUseCase publishNotificationUseCase;
+    @Mock com.smartboarding.smartboarding_api.domain.report.port.in.GenerateReportUseCase generateReportUseCase;
 
     private DailyListAdminUseCaseImpl useCase;
     private Route route;
@@ -57,8 +58,9 @@ class DailyListAdminUseCaseImplTest {
     void setUp() {
         useCase = new DailyListAdminUseCaseImpl(dailyListRepository, listEntryRepository,
                 reportRepository, routeRepository, publishNotificationUseCase,
-                Clock.fixed(AGORA.toInstant(ZoneOffset.UTC), ZoneOffset.UTC));
-        route = Route.builder().id(ROUTE).name("Rota Universitária").build();
+                generateReportUseCase, Clock.fixed(AGORA.toInstant(ZoneOffset.UTC), ZoneOffset.UTC));
+        route = Route.builder().id(ROUTE).name("Rota Universitária")
+                .closeTime(java.time.LocalTime.of(16, 0)).build();
         when(routeRepository.findById(ROUTE)).thenReturn(Optional.of(route));
         when(dailyListRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(dailyListRepository.existsByRouteIdAndDate(any(), any())).thenReturn(false);
@@ -82,7 +84,7 @@ class DailyListAdminUseCaseImplTest {
 
     @Test
     void criarListaNasceAberta() {
-        DailyList created = useCase.create(ROUTE, HOJE);
+        DailyList created = useCase.create(ROUTE, HOJE, null);
 
         assertThat(created.getStatus()).isEqualTo(ListStatus.OPEN);
         assertThat(created.getRoute()).isSameAs(route);
@@ -90,11 +92,54 @@ class DailyListAdminUseCaseImplTest {
     }
 
     @Test
+    void criarListaDeHojeDepoisDoHorarioExigeMotivo() {
+        route.setCloseTime(java.time.LocalTime.of(14, 0));
+
+        for (String semMotivo : new String[] {null, "   "}) {
+            assertThatThrownBy(() -> useCase.create(ROUTE, HOJE, semMotivo))
+                    .isInstanceOf(com.smartboarding.smartboarding_api.shared.exception.BadRequestException.class)
+                    .hasFieldOrPropertyWithValue("code", "REASON_REQUIRED");
+        }
+        verify(dailyListRepository, never()).save(any());
+        verify(publishNotificationUseCase, never()).publish(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void criarListaDeHojeDepoisDoHorarioMarcaOverrideEAvisa() {
+        route.setCloseTime(java.time.LocalTime.of(14, 0));
+
+        DailyList created = useCase.create(ROUTE, HOJE, " Ônibus extra ");
+
+        assertThat(created.getStatus()).isEqualTo(ListStatus.OPEN);
+        assertThat(created.isManualOverride()).isTrue();
+        verify(publishNotificationUseCase).publish(eq("Lista aberta fora do horário"),
+                eq("Ônibus extra"), eq(ROUTE), eq(24), eq(null));
+    }
+
+    @Test
+    void criarListaDeHojeAntesDoHorarioContinuaComoAntes() {
+        DailyList created = useCase.create(ROUTE, HOJE, null);
+
+        assertThat(created.isManualOverride()).isFalse();
+        verify(publishNotificationUseCase, never()).publish(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void criarListaDeOutroDiaNaoPedeMotivo() {
+        route.setCloseTime(java.time.LocalTime.of(14, 0));
+
+        DailyList created = useCase.create(ROUTE, HOJE.plusDays(1), null);
+
+        assertThat(created.isManualOverride()).isFalse();
+        verify(publishNotificationUseCase, never()).publish(any(), any(), any(), any(), any());
+    }
+
+    @Test
     void criarEmRotaInexistenteEstoura() {
         UUID desconhecida = UUID.randomUUID();
         when(routeRepository.findById(desconhecida)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> useCase.create(desconhecida, HOJE))
+        assertThatThrownBy(() -> useCase.create(desconhecida, HOJE, null))
                 .isInstanceOf(NotFoundException.class);
     }
 
@@ -102,7 +147,7 @@ class DailyListAdminUseCaseImplTest {
     void segundaListaDaMesmaRotaNoMesmoDiaEBloqueada() {
         when(dailyListRepository.existsByRouteIdAndDate(ROUTE, HOJE)).thenReturn(true);
 
-        assertThatThrownBy(() -> useCase.create(ROUTE, HOJE))
+        assertThatThrownBy(() -> useCase.create(ROUTE, HOJE, null))
                 .isInstanceOf(ConflictException.class)
                 .hasMessageContaining("Já existe lista");
 
@@ -118,6 +163,36 @@ class DailyListAdminUseCaseImplTest {
         assertThat(saved.getStatus()).isEqualTo(ListStatus.CLOSED);
         assertThat(saved.getClosedAt()).isEqualTo(AGORA);
         assertThat(saved.isManualOverride()).isTrue();
+        verify(publishNotificationUseCase).publish(eq("Lista fechada antes do horário"),
+                eq("Ônibus quebrou"), eq(ROUTE), eq(24), eq(null));
+    }
+
+    @Test
+    void fechamentoManualGeraORelatorio() {
+        DailyList list = lista(ListStatus.OPEN);
+
+        DailyList saved = useCase.setStatus(list.getId(), ListStatus.CLOSED, "Ônibus quebrou");
+
+        verify(generateReportUseCase).execute(saved);
+    }
+
+    @Test
+    void reaberturaNaoMexeNoRelatorio() {
+        DailyList list = lista(ListStatus.CLOSED);
+
+        useCase.setStatus(list.getId(), ListStatus.OPEN, "Ônibus consertado");
+
+        verify(generateReportUseCase, never()).execute(any());
+    }
+
+    @Test
+    void falhaAoGerarRelatorioNaoDesfazOFechamento() {
+        DailyList list = lista(ListStatus.OPEN);
+        when(generateReportUseCase.execute(any())).thenThrow(new IllegalStateException("banco fora"));
+
+        DailyList saved = useCase.setStatus(list.getId(), ListStatus.CLOSED, "Ônibus quebrou");
+
+        assertThat(saved.getStatus()).isEqualTo(ListStatus.CLOSED);
         verify(publishNotificationUseCase).publish(eq("Lista fechada antes do horário"),
                 eq("Ônibus quebrou"), eq(ROUTE), eq(24), eq(null));
     }

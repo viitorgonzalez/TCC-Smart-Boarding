@@ -87,6 +87,11 @@ public class ListUseCaseImpl implements FindListUseCase, AddEntryUseCase, Remove
             throw new BadRequestException("LIST_NOT_TODAY",
                     "Só é possível mexer na lista do dia de hoje.");
         }
+        // Reaberta pelo admin (seção 4.7.1): a decisão dele vale até o fim do
+        // dia, então o horário de fechamento da rota deixa de barrar.
+        if (list.isManualOverride()) {
+            return;
+        }
         LocalTime closeTime = list.getRoute().getCloseTime();
         if (!LocalTime.now(clock).isBefore(closeTime)) {
             throw new BadRequestException("LIST_CLOSED", action);
