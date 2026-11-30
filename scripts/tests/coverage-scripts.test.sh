@@ -107,9 +107,37 @@ CSV
   fi
 }
 
+# ---- gate: medicao quebrada nao pode passar ----
+# O gate faz `source` da lib ao lado dele; uma copia com a lib trocada simula a
+# medicao falhando (saida vazia) ou devolvendo lixo.
+gate_com_lib() { # $1 = corpo de medir()
+  local dir="$TMP/gate-$RANDOM"
+  mkdir -p "$dir"
+  cp "$APP_SCRIPTS/coverage-gate.sh" "$dir/"
+  printf 'PASTAS_LOGICA="/providers/"\nmedir() { %s; }\nmedir_logica() { medir "$1" x; }\n' "$1" > "$dir/coverage-lib.sh"
+  MIN_FILES=0 MIN_PCT=0 MIN_LOGIC_PCT=0 bash "$dir/coverage-gate.sh" "$TMP/win.info" 2>&1
+}
+
+t_gate_medicao_invalida() {
+  local saida code
+  saida="$(gate_com_lib 'return 1')"; code=$?
+  if [ "$code" -eq 1 ] && [[ "$saida" == *"medição inválida"* ]]; then
+    ok gate_reprova_se_medicao_falhar
+  else
+    falha gate_reprova_se_medicao_falhar "exit $code: $saida"
+  fi
+  saida="$(gate_com_lib 'echo abc def ghi')"; code=$?
+  if [ "$code" -eq 1 ] && [[ "$saida" == *"medição inválida"* ]]; then
+    ok gate_reprova_se_medicao_vier_com_lixo
+  else
+    falha gate_reprova_se_medicao_vier_com_lixo "exit $code: $saida"
+  fi
+}
+
 t_compare
 t_app
 t_api
+t_gate_medicao_invalida
 
 echo "$passou passaram, $falhou falharam"
 [ "$falhou" -eq 0 ]
