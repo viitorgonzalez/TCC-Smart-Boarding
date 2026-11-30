@@ -62,8 +62,14 @@ public class ReportUseCaseImpl implements FindReportUseCase, GenerateReportUseCa
     /// registro a partir das inscrições ativas (um relatório por lista).
     /// Roda em todo fechamento e quando o admin inclui alguém numa lista já
     /// fechada; não há edição manual.
+    ///
+    /// `noRollbackFor`: quem chama (fechamento, inclusão) roda numa transação
+    /// própria e trata a falha do relatório com try/catch. Sem isso, a exceção
+    /// atravessando este proxy marcaria aquela transação como rollback-only e
+    /// o fechamento seria desfeito no commit (ReportFailureKeepsCloseIT).
+    /// O único write daqui é o save final, então não sobra relatório pela metade.
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = RuntimeException.class)
     public Report execute(DailyList dailyList) {
         List<ListEntry> entries = listEntryRepository.findAllByDailyListIdAndIsActiveTrue(dailyList.getId());
         var allocation = VehicleAllocator.allocate(
