@@ -18,7 +18,12 @@ aviso automático de saída do ônibus. Sujeito a erro e não escala.
 ### Objetivo do app
 
 1. Lista diária com abertura/fechamento automáticos por horário (backend).
-2. Contagem de inscritos em tempo real, sem digitação manual.
+2. Contagem de inscritos em tempo real, sem digitação manual (RF07): as duas telas de "Lista de
+   hoje" — a do aluno (`MyRouteScreen`) e a seção do detalhe da rota do admin
+   (`DailyListSection`) — recarregam a cada 20 s, o mesmo intervalo do acompanhamento do trajeto.
+   A recarga é silenciosa (sem spinner, sem perder o scroll), para no `dispose`, e falha de rede
+   num tique mantém o último dado sem mostrar erro. Resposta de tique que chega depois de uma
+   ação (entrar/sair, fechar/reabrir) é descartada, para não desfazer o dado novo.
 3. Autocadastro do aluno, sem depender do admin digitar cada conta.
 4. Acesso à rota por código distribuído pelo admin, com mapa dos pontos.
 5. Notificações push nos momentos certos: lista aberta, lista fechada, trajeto, mudança de regra

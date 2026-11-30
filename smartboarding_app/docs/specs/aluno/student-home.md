@@ -59,6 +59,11 @@ Tela principal do aluno: lista do dia da própria rota, mapa, entrar/sair.
 - Ao voltar da tela de perfil (fluxo "complete o perfil pra entrar na lista"), `MyRouteScreen`
   recarrega `/me`: quem foi preencher o que faltava precisa ver o botão de entrar liberado sem
   fechar e reabrir a tela.
+- **Tempo real (RF07):** enquanto a `MyRouteScreen` está aberta, ela chama
+  `StudentListProvider.refresh()` a cada 20 s (`MyRouteScreen.pollInterval`). A contagem de
+  confirmados, a divisão por instituição e o transporte previsto mudam sem reabrir a tela. O
+  `refresh` não passa por carregando, mantém o dado se a rede falhar e descarta a resposta que
+  chegar depois de o aluno entrar ou sair (contador de geração no provider).
 - Card de veículo (`ProposedVehicle`, dentro de `StudentListCard`): com a lista `OPEN`, o
   veículo exibido é **previsão** ("TRANSPORTE PREVISTO") e muda conforme entra e sai gente;
   só com a lista fechada (RN16) ele vira **definido** ("TRANSPORTE DEFINIDO") — dizer
