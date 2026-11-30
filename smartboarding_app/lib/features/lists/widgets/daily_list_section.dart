@@ -1,28 +1,21 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import '../../../core/errors/app_exception.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/app_clock.dart';
 import '../../../core/utils/date_format.dart';
-import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/loading_card.dart';
-import '../../../core/widgets/institution_breakdown.dart';
 import '../../../core/widgets/reason_dialog.dart';
 import '../../../core/widgets/snackbar_utils.dart';
-import '../../../core/widgets/status_pill.dart';
 import '../../routes/services/route_service.dart';
 import 'daily_list_schedule_card.dart';
-import '../../trip/providers/trip_provider.dart';
-import '../../trip/screens/trip_screen.dart';
-import '../../trip/services/trip_service.dart';
 import 'create_list_action.dart';
+import 'daily_list_card.dart';
 import 'no_list_today_card.dart';
 import '../models/daily_list_model.dart';
-import '../screens/admin_list_entries_screen.dart';
 import '../services/list_service.dart';
 import 'schedule_picker_dialog.dart';
-import '../../../core/text/plural.dart';
 
 class DailyListSection extends StatefulWidget {
   final String routeId;
@@ -31,12 +24,19 @@ class DailyListSection extends StatefulWidget {
 
   final ValueChanged<({String openTime, String closeTime})> onScheduleChanged;
 
+  /// Só para testes; o padrão é o serviço real.
+  final ListService? service;
+
+  /// Mesmo intervalo do acompanhamento do trajeto (RF07).
+  static const pollInterval = Duration(seconds: 20);
+
   const DailyListSection({
     super.key,
     required this.routeId,
     required this.onScheduleChanged,
     this.openTime,
     this.closeTime,
+    this.service,
   });
 
   @override
@@ -44,30 +44,52 @@ class DailyListSection extends StatefulWidget {
 }
 
 class _DailyListSectionState extends State<DailyListSection> {
-  final _service = ListService();
+  late final ListService _service = widget.service ?? ListService();
   final _routeService = RouteService();
   DailyList? _list;
   bool _loading = true;
+
+  Timer? _timer;
+
+  /// Sobe a cada busca; resposta de uma busca que não é mais a última é
+  /// descartada (um tique atrasado não desfaz o fechar/reabrir do admin).
+  int _geracao = 0;
 
   @override
   void initState() {
     super.initState();
     _reload(mostrarCarregando: true);
+    _timer = Timer.periodic(
+      DailyListSection.pollInterval,
+      (_) => _reload(silencioso: true),
+    );
   }
 
-  Future<void> _reload({bool mostrarCarregando = false}) async {
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  /// [silencioso]: tique do polling (RF07) — falha mantém o card e não
+  /// mostra snackbar; o próximo tique tenta de novo.
+  Future<void> _reload({
+    bool mostrarCarregando = false,
+    bool silencioso = false,
+  }) async {
+    final geracao = ++_geracao;
     if (mostrarCarregando) setState(() => _loading = true);
     try {
       final lists = await _service.getListsByDate(relogioDoApp.now());
-      if (!mounted) return;
+      if (!mounted || geracao != _geracao) return;
       setState(() {
         _list = lists.where((l) => l.routeId == widget.routeId).firstOrNull;
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || geracao != _geracao) return;
       setState(() => _loading = false);
-      showErrorSnackBar(context, AppException.fromError(e));
+      if (!silencioso) showErrorSnackBar(context, AppException.fromError(e));
     }
   }
 
@@ -197,103 +219,11 @@ class _DailyListSectionState extends State<DailyListSection> {
       return NoListTodayCard(onCreate: _createList);
     }
 
-    return AppCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      formatDate(list.date),
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      contagem(
-                        list.totalEntries,
-                        'inscrito',
-                        'inscritos',
-                        zero: 'Ninguém inscrito',
-                      ),
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              StatusPill(
-                label: list.isOpen ? 'Aberta' : 'Fechada',
-                tone: list.isOpen
-                    ? StatusPillTone.positive
-                    : StatusPillTone.neutral,
-              ),
-            ],
-          ),
-          if (list.entriesByInstitution.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            InstitutionBreakdown(
-              counts: {
-                for (final e in list.entriesByInstitution) e.name: e.count,
-              },
-            ),
-          ],
-          const SizedBox(height: 16),
-          OutlinedButton.icon(
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => ChangeNotifierProvider(
-                  create: (_) => TripProvider(TripService(), list.id)..load(),
-                  child: const TripScreen(),
-                ),
-              ),
-            ),
-            icon: const Icon(Icons.directions_bus_outlined, size: 18),
-            label: const Text('Conduzir trajeto'),
-          ),
-          const SizedBox(height: 10),
-          OutlinedButton.icon(
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => AdminListEntriesScreen(list: list),
-              ),
-            ).then((_) => _reload()),
-            icon: const Icon(Icons.people_alt_outlined, size: 18),
-            label: const Text('Ver inscritos'),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: () => _toggleStatus(list),
-                  icon: Icon(
-                    list.isOpen ? Icons.lock_outline : Icons.lock_open_outlined,
-                    size: 18,
-                  ),
-                  label: Text(list.isOpen ? 'Fechar agora' : 'Reabrir'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              IconButton.outlined(
-                onPressed: () => _delete(list),
-                tooltip: 'Apagar lista',
-                icon: const Icon(Icons.delete_outline),
-                style: IconButton.styleFrom(
-                  foregroundColor: AppColors.danger,
-                  side: const BorderSide(color: AppColors.stroke),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+    return DailyListCard(
+      list: list,
+      onToggleStatus: () => _toggleStatus(list),
+      onDelete: () => _delete(list),
+      onEntriesClosed: _reload,
     );
   }
 }

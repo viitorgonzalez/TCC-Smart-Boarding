@@ -64,7 +64,10 @@ mesmo formulário.
     criada. Se o horário de fechamento da rota já passou, criar é abrir fora do horário: o botão
     pede o motivo (`create_list_action.dart`), que vai no aviso aos alunos; cancelar não cria. Recarregar essa seção (depois de fechar/reabrir, mudar horário etc.) não troca o
     card por um esqueleto de novo, só na primeira carga — trocar a cada reload faria a seção
-    piscar sem necessidade; o card novo substitui o atual em silêncio.
+    piscar sem necessidade; o card novo substitui o atual em silêncio. A seção também se recarrega
+    sozinha a cada 20 s (RF07, `DailyListSection.pollInterval`): falha num tique não mostra erro,
+    e um tique que responde depois de fechar/reabrir é descartado. O card em si mora em
+    `daily_list_card.dart`.
   - **Avisos automáticos** — aviso recorrente por rota (frequência `DAILY`/`WEEKDAYS`/`WEEKLY`,
     `dayOfWeek` 1=segunda…7=domingo só para `WEEKLY`, horário, validade), disparado pelo backend;
     pode ser pausado ou removido. O formulário de criação (`ScheduledNotificationForm`) vive em

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/widgets/async_builder.dart';
@@ -11,8 +13,35 @@ import '../lists/models/list_with_enrollment.dart';
 import '../lists/providers/student_list_provider.dart';
 import 'widgets/student_list_card.dart';
 
-class MyRouteScreen extends StatelessWidget {
+/// "Lista de hoje" do aluno (seção 5.1.3). A contagem, a divisão por
+/// instituição e o transporte previsto se atualizam sozinhos (RF07).
+class MyRouteScreen extends StatefulWidget {
   const MyRouteScreen({super.key});
+
+  /// Mesmo intervalo do acompanhamento do trajeto (RF07).
+  static const pollInterval = Duration(seconds: 20);
+
+  @override
+  State<MyRouteScreen> createState() => _MyRouteScreenState();
+}
+
+class _MyRouteScreenState extends State<MyRouteScreen> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(
+      MyRouteScreen.pollInterval,
+      (_) => context.read<StudentListProvider>().refresh(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
