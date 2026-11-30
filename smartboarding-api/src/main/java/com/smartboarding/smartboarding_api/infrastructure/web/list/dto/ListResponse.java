@@ -26,7 +26,11 @@ public record ListResponse(
         int capacityShortfall,
         List<StopPoint> stops,
         boolean tripInProgress,
-        MyTripTime myTripTime) {
+        MyTripTime myTripTime,
+        // Se a lista aceita entrada agora (DailyList.acceptsChangesAt, a mesma
+        // regra que recusa a inscrição). O app usa este campo e não recalcula
+        // pelo closeTime: lista aberta pelo admin fora do horário aceita.
+        boolean acceptingEntries) {
 
     public record InstitutionCount(String name, long count) {}
 
@@ -42,7 +46,8 @@ public record ListResponse(
                                     List<VehicleSummary> proposedVehicles,
                                     int capacityShortfall,
                                     List<StopPoint> stops,
-                                    MyTripTime myTripTime) {
+                                    MyTripTime myTripTime,
+                                    boolean acceptingEntries) {
         boolean enrolled = myEntry != null && myEntry.isActive();
         TripType tripType = enrolled ? myEntry.getTripType() : null;
         return new ListResponse(
@@ -61,7 +66,8 @@ public record ListResponse(
                 capacityShortfall,
                 stops,
                 list.getTripStartedAt() != null && list.getTripFinishedAt() == null,
-                myTripTime
+                myTripTime,
+                acceptingEntries
         );
     }
 }

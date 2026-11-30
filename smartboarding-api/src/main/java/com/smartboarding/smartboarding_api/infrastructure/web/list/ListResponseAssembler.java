@@ -20,6 +20,9 @@ import com.smartboarding.smartboarding_api.domain.vehicle.service.VehicleAllocat
 import com.smartboarding.smartboarding_api.infrastructure.web.list.dto.ListResponse;
 import org.springframework.stereotype.Component;
 
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -42,6 +45,7 @@ public class ListResponseAssembler {
     private final ReportRepositoryPort reportRepository;
     private final ObjectMapper objectMapper;
     private final ManageStopsUseCase manageStopsUseCase;
+    private final Clock clock;
 
     public ListResponseAssembler(ListEntryRepositoryPort listEntryRepository,
                                  UserRepositoryPort userRepository,
@@ -49,7 +53,8 @@ public class ListResponseAssembler {
                                  InstitutionRepositoryPort institutionRepository,
                                  ReportRepositoryPort reportRepository,
                                  ObjectMapper objectMapper,
-                                 ManageStopsUseCase manageStopsUseCase) {
+                                 ManageStopsUseCase manageStopsUseCase,
+                                 Clock clock) {
         this.listEntryRepository = listEntryRepository;
         this.userRepository = userRepository;
         this.vehicleRepository = vehicleRepository;
@@ -57,6 +62,7 @@ public class ListResponseAssembler {
         this.reportRepository = reportRepository;
         this.objectMapper = objectMapper;
         this.manageStopsUseCase = manageStopsUseCase;
+        this.clock = clock;
     }
 
     public Map<UUID, String> institutionNames() {
@@ -88,7 +94,8 @@ public class ListResponseAssembler {
                 proposta.vehicles(),
                 proposta.shortfall(),
                 stopsOf(paradas),
-                myTripTime(quem, paradas));
+                myTripTime(quem, paradas),
+                list.acceptsChangesAt(LocalDate.now(clock), LocalTime.now(clock)));
     }
 
     private List<ListResponse.InstitutionCount> entriesByInstitution(UUID listId, Map<UUID, String> names) {

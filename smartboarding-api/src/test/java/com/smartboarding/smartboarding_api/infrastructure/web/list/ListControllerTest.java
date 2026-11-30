@@ -52,8 +52,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(ListController.class)
 // O assembler real, não um mock: estes testes verificam o que ele monta
 // (contagem por instituição, veículo proposto, tempo de viagem).
-@org.springframework.context.annotation.Import(ListResponseAssembler.class)
+@org.springframework.context.annotation.Import({ListResponseAssembler.class, ListControllerTest.RelogioDepoisDoHorario.class})
 class ListControllerTest extends WebMvcTestSupport {
+
+    /** 09/09/2026 às 17:00, depois do fechamento padrão (16:00) da rota de `lista()`. */
+    @org.springframework.boot.test.context.TestConfiguration
+    static class RelogioDepoisDoHorario {
+        @org.springframework.context.annotation.Bean
+        java.time.Clock clock() {
+            return java.time.Clock.fixed(java.time.Instant.parse("2026-09-09T20:00:00Z"),
+                    java.time.ZoneId.of("America/Sao_Paulo"));
+        }
+    }
 
     private static final UUID LIST_ID = UUID.fromString("aaaaaaaa-0000-0000-0000-000000000001");
     private static final UUID ROUTE_ID = UUID.fromString("bbbbbbbb-0000-0000-0000-000000000001");
@@ -672,5 +682,26 @@ class ListControllerTest extends WebMvcTestSupport {
                 .andExpect(status().isOk());
 
         verify(userRepository, org.mockito.Mockito.times(1)).findById(STUDENT_ID);
+    }
+
+    @Test
+    void respostaMarcaVencidaComoFechada() throws Exception {
+        when(findListUseCase.findTodayLists(STUDENT_ID)).thenReturn(List.of(lista()));
+
+        mvc.perform(get("/api/lists/today").with(student()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].acceptingEntries").value(false));
+    }
+
+    /** Aberta pelo admin depois do horário (manualOverride): o app tem que mostrar o botão de entrar. */
+    @Test
+    void respostaMarcaReabertaComoAceitando() throws Exception {
+        DailyList reaberta = lista();
+        reaberta.setManualOverride(true);
+        when(findListUseCase.findTodayLists(STUDENT_ID)).thenReturn(List.of(reaberta));
+
+        mvc.perform(get("/api/lists/today").with(student()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].acceptingEntries").value(true));
     }
 }
