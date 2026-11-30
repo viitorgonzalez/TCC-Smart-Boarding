@@ -25,6 +25,10 @@ Tela principal do aluno: lista do dia da própria rota, mapa, entrar/sair.
 ## Estados
 
 - Sem lista `OPEN` → mensagem explicativa com o horário real de fechamento **daquela rota**.
+- Aceita entrada ou "Lista fechada" (botão, banner da home e contador) vem do `acceptingEntries`
+  da API, não do `closeTime`. Lista aberta pelo admin fora do horário (reaberta ou criada depois
+  do fechamento) mostra o botão de entrar e o contador "Aberta pelo admin fora do horário ·
+  aceita entradas até o fim do dia".
 - Loading, erro de fetch, sucesso.
 - `403 ACCOUNT_EXPIRED` ao entrar na lista → mensagem dedicada de carteirinha expirada.
 - Sem rota nenhuma (`MembershipProvider.hasNoRoute`): mostra `NoRouteCard` em vez do status do

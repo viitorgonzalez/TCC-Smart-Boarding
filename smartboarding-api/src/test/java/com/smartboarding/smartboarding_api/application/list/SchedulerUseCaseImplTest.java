@@ -121,6 +121,45 @@ class SchedulerUseCaseImplTest {
         verify(dailyListRepository, never()).save(any());
     }
 
+    private DailyList listaNormalDeSexta() {
+        Route route = Route.builder()
+                .id(ROUTE_ID)
+                .name("Rota Universitária de Formiga")
+                .openTime(LocalTime.of(5, 30))
+                .closeTime(LocalTime.of(16, 0))
+                .isActive(true)
+                .build();
+        DailyList lista = DailyList.builder()
+                .id(UUID.randomUUID())
+                .route(route)
+                .date(FRIDAY)
+                .status(ListStatus.OPEN)
+                .build();
+        when(dailyListRepository.findAllByStatus(ListStatus.OPEN)).thenReturn(List.of(lista));
+        return lista;
+    }
+
+    // Par do naoFechaListaQueOAdminReabriuNaMao: sem a ação do admin, a lista
+    // de hoje fecha exatamente no closeTime da rota (RN2), e não antes.
+    @Test
+    void fechaListaDeHojeNoHorarioDaRota() {
+        DailyList lista = listaNormalDeSexta();
+
+        schedulerAt(FRIDAY, LocalTime.of(16, 0)).close();
+
+        verify(dailyListRepository).save(lista);
+        org.assertj.core.api.Assertions.assertThat(lista.getStatus()).isEqualTo(ListStatus.CLOSED);
+    }
+
+    @Test
+    void naoFechaListaDeHojeAntesDoHorario() {
+        listaNormalDeSexta();
+
+        schedulerAt(FRIDAY, LocalTime.of(15, 59)).close();
+
+        verify(dailyListRepository, never()).save(any());
+    }
+
     @Test
     void fechaListaDeDiaPassadoMesmoComOverride() {
         Route route = Route.builder()

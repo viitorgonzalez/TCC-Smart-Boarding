@@ -79,23 +79,18 @@ public class ListUseCaseImpl implements FindListUseCase, AddEntryUseCase, Remove
         }
     }
 
+    // A decisão é do domínio (DailyList.acceptsChangesAt), a mesma que vai no
+    // campo acceptingEntries da resposta; aqui só se escolhe o código do erro.
     private void assertAcceptingChanges(DailyList list, String action) {
-        if (list.getStatus() != ListStatus.OPEN) {
-            throw new BadRequestException("LIST_CLOSED", action);
+        LocalDate hoje = LocalDate.now(clock);
+        if (list.acceptsChangesAt(hoje, LocalTime.now(clock))) {
+            return;
         }
-        if (!list.getDate().isEqual(LocalDate.now(clock))) {
+        if (list.getStatus() == ListStatus.OPEN && !list.getDate().isEqual(hoje)) {
             throw new BadRequestException("LIST_NOT_TODAY",
                     "Só é possível mexer na lista do dia de hoje.");
         }
-        // Reaberta pelo admin (seção 4.7.1): a decisão dele vale até o fim do
-        // dia, então o horário de fechamento da rota deixa de barrar.
-        if (list.isManualOverride()) {
-            return;
-        }
-        LocalTime closeTime = list.getRoute().getCloseTime();
-        if (!LocalTime.now(clock).isBefore(closeTime)) {
-            throw new BadRequestException("LIST_CLOSED", action);
-        }
+        throw new BadRequestException("LIST_CLOSED", action);
     }
 
     @Override

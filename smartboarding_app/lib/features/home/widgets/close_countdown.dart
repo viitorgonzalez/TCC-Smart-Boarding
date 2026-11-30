@@ -4,7 +4,16 @@ import '../../../core/utils/date_format.dart';
 
 class CloseCountdown extends StatefulWidget {
   final String? closeTime;
-  const CloseCountdown({super.key, required this.closeTime});
+
+  /// Lista aberta pelo admin fora do horário (monografia 4.7.1): aceita
+  /// entrada até o fim do dia, então o horário vencido não vira "encerradas".
+  final bool openedOutsideHours;
+
+  const CloseCountdown({
+    super.key,
+    required this.closeTime,
+    this.openedOutsideHours = false,
+  });
 
   @override
   State<CloseCountdown> createState() => _CloseCountdownState();
@@ -35,11 +44,13 @@ class _CloseCountdownState extends State<CloseCountdown> {
     if (parseTimeOfDay(widget.closeTime) == null) {
       return const SizedBox.shrink();
     }
-    final closed = remaining == null;
+    final closed = remaining == null && !widget.openedOutsideHours;
     final color = closed ? cs.error : cs.primary;
-    final text = closed
+    final text = widget.openedOutsideHours
+        ? 'Aberta pelo admin fora do horário · aceita entradas até o fim do dia'
+        : closed
         ? 'Inscrições encerradas · fechava às $label'
-        : 'Fecha em ${humanizeDuration(remaining)} · às $label';
+        : 'Fecha em ${humanizeDuration(remaining!)} · às $label';
 
     return Container(
       width: double.infinity,

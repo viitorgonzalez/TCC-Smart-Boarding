@@ -61,4 +61,17 @@ public class DailyList {
         }
         return !now.isBefore(route.getOpenTime()) && now.isBefore(route.getCloseTime());
     }
+
+    /// Se a lista aceita entrada e saida de aluno agora (RN da inscricao).
+    ///
+    /// Regra unica: decide a recusa do use case e o campo `acceptingEntries`
+    /// que o app le, para os dois nunca discordarem. Aberta pelo admin fora do
+    /// horario (reaberta ou criada depois do fechamento, secao 4.7.1), a
+    /// decisao dele vale ate o fim do dia e o horario da rota deixa de barrar.
+    public boolean acceptsChangesAt(LocalDate today, LocalTime now) {
+        if (status != ListStatus.OPEN || !date.isEqual(today)) {
+            return false;
+        }
+        return manualOverride || now.isBefore(route.getCloseTime());
+    }
 }
