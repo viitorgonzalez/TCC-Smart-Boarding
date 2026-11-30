@@ -75,9 +75,14 @@ public class NotificationUseCaseImpl implements SendToUserUseCase,
     /** Envia e apaga os aparelhos que o FCM declarou sem volta. */
     private void send(List<String> tokens, String title, String body) {
         List<String> invalid = fcmPort.sendToTokens(tokens, title, body);
-        if (invalid != null && !invalid.isEmpty()) {
+        if (invalid == null || invalid.isEmpty()) {
+            return;
+        }
+        try {
             deviceTokenRepository.deleteByTokenIn(invalid);
             log.info("{} token(s) FCM inválido(s) removido(s)", invalid.size());
+        } catch (Exception e) {
+            log.warn("Push enviado, mas a limpeza de tokens inválidos falhou: {}", e.getMessage());
         }
     }
 

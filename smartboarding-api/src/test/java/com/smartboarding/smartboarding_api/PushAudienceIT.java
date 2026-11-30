@@ -16,6 +16,8 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import com.smartboarding.smartboarding_api.infrastructure.persistence.notification.DeviceTokenJpaRepository;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -53,6 +55,7 @@ class PushAudienceIT {
     static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16");
 
     @MockitoBean FcmPort fcmPort;
+    @MockitoSpyBean DeviceTokenJpaRepository deviceTokenJpa;
 
     @Autowired PublishNotificationUseCase publishNotificationUseCase;
     @Autowired DailyListRepositoryPort dailyListRepository;
@@ -63,6 +66,9 @@ class PushAudienceIT {
 
     @BeforeEach
     void cenario() {
+        // Estado do banco é da classe inteira (sem @Transactional): cada teste
+        // começa só com os tokens do cenário.
+        jdbc.update("DELETE FROM device_tokens");
         jdbc.update("""
                 INSERT INTO routes (id, name, description, is_active, open_time, close_time)
                 VALUES (?, 'Outra rota', 'Rota de teste', TRUE, '00:00:00', '16:00:00')
@@ -135,5 +141,21 @@ class PushAudienceIT {
         assertThat(jdbc.queryForList("SELECT token FROM device_tokens WHERE user_id = ?::uuid", String.class, MEMBRO))
                 .contains("t-tablet", "t-membro")
                 .doesNotContain("t-celular", "t-velho");
+    }
+
+    // A limpeza de tokens inválidos é manutenção: se ela falhar, o aviso
+    // gravado na mesma chamada não pode ser desfeito (transação própria).
+    @Test
+    void falhaAoLimparTokenInvalidoNaoDesfazOAviso() {
+        org.mockito.Mockito.when(fcmPort.sendToTokens(org.mockito.ArgumentMatchers.anyList(),
+                eq("Aviso com limpeza"), org.mockito.ArgumentMatchers.anyString())).thenReturn(List.of("t-membro"));
+        org.mockito.Mockito.doThrow(new org.springframework.dao.DataIntegrityViolationException("falha simulada"))
+                .when(deviceTokenJpa).deleteByTokenIn(org.mockito.ArgumentMatchers.anyList());
+
+        publishNotificationUseCase.publish("Aviso com limpeza", "Texto", ROTA, 6, null);
+
+        Integer noMural = jdbc.queryForObject(
+                "SELECT count(*) FROM notifications WHERE title = 'Aviso com limpeza'", Integer.class);
+        assertThat(noMural).isEqualTo(1);
     }
 }

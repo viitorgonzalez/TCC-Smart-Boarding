@@ -279,4 +279,16 @@ class NotificationUseCaseImplTest {
 
         verify(deviceTokenRepository, never()).deleteByTokenIn(anyList());
     }
+
+    @Test
+    void falhaNaLimpezaDeTokensNaoChegaAQuemEnviou() {
+        UUID usuario = UUID.randomUUID();
+        when(deviceTokenRepository.findByUserId(usuario)).thenReturn(List.of(
+                com.smartboarding.smartboarding_api.domain.notification.entity.DeviceToken.builder().token("t1").build()));
+        when(fcmPort.sendToTokens(List.of("t1"), "Oi", "Msg")).thenReturn(List.of("t1"));
+        doThrow(new RuntimeException("banco fora")).when(deviceTokenRepository).deleteByTokenIn(anyList());
+
+        org.assertj.core.api.Assertions.assertThatCode(() -> useCase().execute(usuario, "Oi", "Msg"))
+                .doesNotThrowAnyException();
+    }
 }

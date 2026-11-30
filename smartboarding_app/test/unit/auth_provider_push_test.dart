@@ -12,12 +12,13 @@ class _Push extends NoopPushService {
 
   final refresh = StreamController<String>.broadcast();
   int permissoes = 0;
+  String? tokenAtual = 't1';
 
   @override
   Future<void> requestPermission() async => permissoes++;
 
   @override
-  Future<String?> token() async => 't1';
+  Future<String?> token() async => tokenAtual;
 
   @override
   Stream<String> get onTokenRefresh => refresh.stream;
@@ -197,4 +198,97 @@ void main() {
       isEmpty,
     );
   });
+
+  test('sem token no início, o token que chega depois é registrado', () async {
+    final http = await api();
+    push.tokenAtual = null;
+    final auth = AuthProvider(push: push);
+    await auth.login('fernanda@edu.unifor.br', 'sb@2026');
+    await pumpEventQueue();
+    expect(registros(http), isEmpty);
+
+    push.refresh.add('t2');
+    await pumpEventQueue();
+
+    expect(registros(http), [
+      {'token': 't2', 'platform': 'android'},
+    ]);
+  });
+
+  // O registro desta sessão falhou, mas uma sessão anterior pode ter deixado o
+  // token deste aparelho no servidor: o logout tenta removê-lo mesmo assim.
+  test('logout remove o token mesmo se o registro tiver falhado', () async {
+    final http = await api(sessaoSalva: 'jwt-salvo');
+    http.on('POST', '/api/devices/token', status: 500);
+    final auth = AuthProvider(push: push, googleAuth: _Google());
+    await auth.init();
+    await pumpEventQueue();
+
+    await auth.logout();
+
+    final delete = http.requests.singleWhere((r) => r.method == 'DELETE');
+    expect(delete.data, {'token': 't1'});
+  });
+
+  // Dois tokens novos seguidos: o segundo só vai depois do primeiro responder,
+  // e o logout remove o último emitido.
+  test(
+    'tokens novos são registrados em ordem e o logout remove o último',
+    () async {
+      final http = await api();
+      final auth = AuthProvider(push: push, googleAuth: _Google());
+      await auth.login('fernanda@edu.unifor.br', 'sb@2026');
+      await pumpEventQueue();
+      final lento = Completer<void>();
+      http.segurar = (r) async {
+        if (r.method == 'POST' && (r.data as Map)['token'] == 't2') {
+          await lento.future;
+        }
+      };
+
+      push.refresh.add('t2');
+      push.refresh.add('t3');
+      await pumpEventQueue();
+      expect(registros(http).last['token'], 't2', reason: 't3 espera o t2');
+
+      lento.complete();
+      await pumpEventQueue();
+      expect(registros(http).map((r) => r['token']), ['t1', 't2', 't3']);
+
+      await auth.logout();
+      final delete = http.requests.singleWhere((r) => r.method == 'DELETE');
+      expect(delete.data, {'token': 't3'});
+    },
+  );
+
+  // Logout logo depois do login, com o registro ainda sem resposta: o logout
+  // espera o registro terminar e remove o token antes de limpar a sessão.
+  test(
+    'logout com registro pendente remove o token e não volta a ouvir',
+    () async {
+      final http = await api();
+      final lento = Completer<void>();
+      http.segurar = (r) async {
+        if (r.method == 'POST' && r.path == '/api/devices/token') {
+          await lento.future;
+        }
+      };
+      final auth = AuthProvider(push: push, googleAuth: _Google());
+      await auth.login('fernanda@edu.unifor.br', 'sb@2026');
+      await pumpEventQueue();
+
+      final saindo = auth.logout();
+      await pumpEventQueue();
+      lento.complete();
+      await saindo;
+
+      final delete = http.requests.singleWhere((r) => r.method == 'DELETE');
+      expect(delete.data, {'token': 't1'});
+      expect(delete.headers['Authorization'], 'Bearer jwt-novo');
+
+      push.refresh.add('t2');
+      await pumpEventQueue();
+      expect(registros(http), hasLength(1));
+    },
+  );
 }

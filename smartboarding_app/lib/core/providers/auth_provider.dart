@@ -23,8 +23,14 @@ class AuthProvider extends ChangeNotifier {
   AuthToken? _token;
 
   bool _encerrando = false;
-  String? _tokenDoAparelho;
+
+  // Push: os envios de token vão em fila (o último emitido é o último gravado),
+  // e cada logout abre uma nova "sessão de push" que invalida registros antigos.
+  Future<void> _fila = Future.value();
+  Future<void>? _registro;
   StreamSubscription<String>? _refresh;
+  String? _ultimoToken;
+  int _sessaoPush = 0;
 
   AuthProvider({
     PushService push = const NoopPushService(),
@@ -49,7 +55,7 @@ class AuthProvider extends ChangeNotifier {
         email: await _storage.getEmail() ?? '',
       );
       _status = AuthStatus.authenticated;
-      unawaited(_registrarAparelho());
+      _registro = _registrarAparelho();
     } else {
       _status = AuthStatus.unauthenticated;
     }
@@ -59,7 +65,7 @@ class AuthProvider extends ChangeNotifier {
   Future<void> login(String email, String password) async {
     _token = await _authService.login(email, password);
     _status = AuthStatus.authenticated;
-    unawaited(_registrarAparelho());
+    _registro = _registrarAparelho();
     notifyListeners();
   }
 
@@ -74,7 +80,7 @@ class AuthProvider extends ChangeNotifier {
       password: password,
     );
     _status = AuthStatus.authenticated;
-    unawaited(_registrarAparelho());
+    _registro = _registrarAparelho();
     notifyListeners();
   }
 
@@ -83,7 +89,7 @@ class AuthProvider extends ChangeNotifier {
     if (idToken == null) return false;
     _token = await _authService.signInWithGoogle(idToken);
     _status = AuthStatus.authenticated;
-    unawaited(_registrarAparelho());
+    _registro = _registrarAparelho();
     notifyListeners();
     return true;
   }
@@ -100,23 +106,28 @@ class AuthProvider extends ChangeNotifier {
   /// Informa à API o token deste aparelho (seção 2.7). Falha aqui nunca
   /// atrapalha o login: sem token, o aluno só não recebe push.
   Future<void> _registrarAparelho() async {
+    final sessao = _sessaoPush;
     try {
       await _push.requestPermission();
+      if (sessao != _sessaoPush) return;
+      // Ouve o refresh mesmo sem token agora: ele pode chegar depois.
+      _refresh ??= _push.onTokenRefresh.listen(_enfileirar);
       final token = await _push.token();
-      if (token == null) return;
-      await _enviarToken(token);
-      _refresh ??= _push.onTokenRefresh.listen(
-        (novo) => unawaited(_enviarToken(novo)),
-      );
+      if (token == null || sessao != _sessaoPush) return;
+      await _enfileirar(token);
     } catch (e) {
       debugPrint('Não foi possível registrar o aparelho para push: $e');
     }
   }
 
+  Future<void> _enfileirar(String token) {
+    _ultimoToken = token;
+    return _fila = _fila.then((_) => _enviarToken(token));
+  }
+
   Future<void> _enviarToken(String token) async {
     try {
       await _notifications.registerToken(token, _plataforma);
-      _tokenDoAparelho = token;
     } catch (e) {
       debugPrint('Falha ao registrar o token de push: $e');
     }
@@ -125,16 +136,22 @@ class AuthProvider extends ChangeNotifier {
   String get _plataforma =>
       defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android';
 
-  /// Antes de limpar a sessão (o DELETE ainda leva o Bearer): o servidor
-  /// para de mandar push desta conta para este aparelho.
+  /// Antes de limpar a sessão (o DELETE ainda leva o Bearer): espera o registro
+  /// em andamento terminar e pede ao servidor que esqueça este aparelho. Usa o
+  /// último token emitido ou, sem nenhum nesta sessão, o atual do aparelho
+  /// (uma sessão anterior pode tê-lo deixado registrado).
   Future<void> _esquecerAparelho() async {
+    _sessaoPush++;
     await _refresh?.cancel();
     _refresh = null;
-    final token = _tokenDoAparelho;
-    _tokenDoAparelho = null;
-    if (token == null) return;
+    await _registro;
+    _registro = null;
+    await _fila;
+    var token = _ultimoToken;
+    _ultimoToken = null;
     try {
-      await _notifications.removeToken(token);
+      token ??= await _push.token();
+      if (token != null) await _notifications.removeToken(token);
     } catch (e) {
       debugPrint('Falha ao remover o token de push: $e');
     }

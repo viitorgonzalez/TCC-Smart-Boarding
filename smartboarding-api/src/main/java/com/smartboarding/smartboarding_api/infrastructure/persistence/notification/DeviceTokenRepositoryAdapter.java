@@ -33,7 +33,10 @@ public class DeviceTokenRepositoryAdapter implements DeviceTokenRepositoryPort {
     @Transactional
     public void deleteByUserIdAndToken(UUID userId, String token) { jpa.deleteByUserIdAndToken(userId, token); }
 
+    // Transação própria: é limpeza feita no meio de quem envia o push (publicar
+    // aviso, inscrever na lista). Uma falha aqui não pode marcar a transação de
+    // quem chamou como rollback-only e desfazer o aviso ou a inscrição.
     @Override
-    @Transactional
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
     public void deleteByTokenIn(List<String> tokens) { jpa.deleteByTokenIn(tokens); }
 }

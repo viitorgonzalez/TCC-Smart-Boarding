@@ -1,4 +1,5 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import 'push_service.dart';
@@ -46,6 +47,15 @@ class FirebasePushService implements PushService {
   Future<void> _mostrar(RemoteMessage message) async {
     final n = message.notification;
     if (n == null) return;
+    // O listen não espera este Future: erro aqui viraria exceção solta.
+    try {
+      await _show(n);
+    } catch (e) {
+      debugPrint('Falha ao mostrar o push com o app aberto: $e');
+    }
+  }
+
+  Future<void> _show(RemoteNotification n) async {
     await _local.show(
       id: _proximoId++,
       title: n.title,

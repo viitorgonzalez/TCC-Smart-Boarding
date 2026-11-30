@@ -115,4 +115,28 @@ void main() {
     await push.requestPermission();
     verify(() => messaging.requestPermission()).called(1);
   });
+
+  test('falha ao mostrar uma notificação não derruba as próximas', () async {
+    var chamadas = 0;
+    when(
+      () => local.show(
+        id: any(named: 'id'),
+        title: any(named: 'title'),
+        body: any(named: 'body'),
+        notificationDetails: any(named: 'notificationDetails'),
+      ),
+    ).thenAnswer((_) async {
+      if (chamadas++ == 0) throw Exception('canal');
+    });
+    await push.start();
+
+    const aviso = RemoteMessage(
+      notification: RemoteNotification(title: 'A', body: 'B'),
+    );
+    chegando.add(aviso);
+    chegando.add(aviso);
+    await pumpEventQueue();
+
+    expect(chamadas, 2);
+  });
 }
