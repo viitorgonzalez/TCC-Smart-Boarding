@@ -80,7 +80,7 @@ O design justifica a lista de permissão assim: travar só no `prod` não proteg
 ### Task 3: e2e, `.env.example` e docs
 
 **Files:**
-- Modify: `.github/workflows/e2e.yml` (`PASSWORD_PEPPER=unit-teste-pepper-fixo-de-32-caracteres-no-minimo` no lugar do `openssl rand`; comentário de topo: o login do seed passa a funcionar, o único impedimento para rodar automático continua sendo o emulador)
+- Modify: `.github/workflows/e2e.yml` (o pepper de dev, lido do `.env.example`, no lugar do `openssl rand`; comentário de topo: o login do seed passa a funcionar, o único impedimento para rodar automático continua sendo o emulador)
 - Modify: `smartboarding-api/.env.example` (o valor padrão vira o pepper de dev, com aviso: público, só para local/dev/test, a API recusa subir com ele em outro perfil; produção gera com `openssl rand -hex 32`; quem já tinha outro pepper local troca para este ou usa "esqueci minha senha")
 - Modify: `smartboarding-api/src/main/resources/db/seed/README.md` (seção Credenciais: os hashes valem com o pepper de dev desde a `V8`)
 - Modify: `smartboarding-api/docs/spec.md` (parágrafo da senha, linha ~106: pepper de dev público, a trava e a limitação do perfil padrão `local` descrita acima)

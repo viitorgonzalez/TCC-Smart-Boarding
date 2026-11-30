@@ -38,7 +38,8 @@ jobs:
             echo "DB_USER=e2e_$(openssl rand -hex 6)"
             echo "DB_PASSWORD=$(openssl rand -hex 24)"
             echo "JWT_SECRET=$(openssl rand -hex 32)"
-            echo "PASSWORD_PEPPER=unit-teste-pepper-fixo-de-32-caracteres-no-minimo"
+            # Pepper público de dev: lido do .env.example, a fonte única do valor.
+            grep '^PASSWORD_PEPPER=' smartboarding-api/.env.example
           } >> "$GITHUB_ENV"
 
       - name: Sobe Postgres 16

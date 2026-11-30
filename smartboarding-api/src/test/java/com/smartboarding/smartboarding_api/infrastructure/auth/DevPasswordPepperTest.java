@@ -6,6 +6,11 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.mock.env.MockEnvironment;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -78,5 +83,16 @@ class DevPasswordPepperTest {
     @Test
     void surefireUsaOPepperDeDev() {
         assertThat(System.getenv("PASSWORD_PEPPER")).isEqualTo(DEV);
+    }
+
+    /**
+     * O .env.example é a fonte do valor para quem roda local e para o e2e.yml
+     * (que o lê com grep). Se divergir da constante, o login do seed quebra.
+     */
+    @Test
+    void envExampleUsaOPepperDeDev() throws IOException {
+        List<String> linhas = Files.readAllLines(Path.of(".env.example"));
+
+        assertThat(linhas).contains("PASSWORD_PEPPER=" + DEV);
     }
 }
