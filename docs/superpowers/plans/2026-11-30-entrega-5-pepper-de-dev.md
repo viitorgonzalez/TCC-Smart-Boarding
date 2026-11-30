@@ -86,7 +86,7 @@ O design justifica a lista de permissão assim: travar só no `prod` não proteg
 - Modify: `smartboarding-api/docs/spec.md` (parágrafo da senha, linha ~106: pepper de dev público, a trava e a limitação do perfil padrão `local` descrita acima)
 
 - [ ] **Step 1:** Editar os quatro arquivos. Verificação: `grep -n "openssl rand -hex 32" .github/workflows/e2e.yml` mostra só o `JWT_SECRET`; `grep -c "unit-teste-pepper" .github/workflows/e2e.yml smartboarding-api/.env.example` → 1 e 1.
-- [ ] **Step 2:** Verificação manual local (o autor também pode fazer): `.env` com o pepper de dev, `docker compose up -d`, `./run-local.sh`, `curl -X POST :8080/api/auth/login -d '{"email":"fernanda@student.com","password":"sb@2026"}'` → 200 com token. E `SPRING_PROFILES_ACTIVE=prod ./run-local.sh` → boot falha com a mensagem da trava.
+- [ ] **Step 2:** Verificação manual local (o autor também pode fazer): `.env` com o pepper de dev, `docker compose up -d`, `./run-local.sh`, login de uma conta de aluno do seed (credenciais no `db/seed/README.md`) → 200 com token. E `SPRING_PROFILES_ACTIVE=prod ./run-local.sh` → boot falha com a mensagem da trava.
 - [ ] **Step 3:** Commit `docs: pepper de dev no e2e, no .env.example e na spec` (junto, este plano).
 
 ### Task 4: PR
