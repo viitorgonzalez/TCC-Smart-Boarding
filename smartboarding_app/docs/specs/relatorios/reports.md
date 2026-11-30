@@ -1,6 +1,7 @@
 # Spec — Relatórios
 
-> Telas: `ReportsListScreen`, `ReportDetailScreen` · Acesso: 🎓 (7 dias) / 🧑‍💼 (completo)
+> Telas: `ReportsListScreen`, `ReportDetailScreen` · Acesso: 🧑‍💼 (completo). O aluno tem telas
+> próprias: [`student-reports.md`](./student-reports.md).
 > Provider: `ReportProvider` · Base: [`../PAGES.md`](../../PAGES.md), [`../spec.md`](../../spec.md) §3.5.
 
 ## Objetivo
@@ -11,19 +12,21 @@ comparecimento (`GET /lists/my-attendance`), não o relatório operacional do ad
 
 ## Dados & contrato
 
-- Lista: `GET /api/reports?page&size` (o backend ordena pela data da lista, mais recente primeiro) — o backend já filtra pra 7 dias se
-  quem pede é `STUDENT`; `ADMIN` vê tudo.
+- Lista: `GET /api/reports?page&size` (só `ADMIN`; o backend ordena pela data da lista, mais
+  recente primeiro).
 - Detalhe: `GET /api/reports/{id}` (só `ADMIN`) — snapshot completo + veículo(s) proposto(s).
 
 ## Layout / seções
 
 - Lista: data, rota, total de inscritos por relatório.
-- Detalhe (admin): nome/e-mail dos inscritos no fechamento + veículo(s) proposto(s)
-  (`proposedVehicles`).
+- Detalhe (admin): totais de ida/volta, chips por direção e nome/e-mail dos inscritos no
+  fechamento, com a marca de "Incluído pelo admin". **Sem** os veículos propostos — a monografia
+  (seção 5.1.10) descreve esta tela sem eles; quem os mostra é o detalhe do aluno. As seções vêm de
+  `widgets/report_sections.dart`, compartilhado com as telas do aluno.
 
 ## Estados
 
-- Lista vazia (aluno sem relatórios recentes, ou rota nova).
+- Lista vazia (rota nova, nenhuma lista fechada).
 - Loading, erro de fetch, paginação (admin).
 
 ## Regras aplicáveis

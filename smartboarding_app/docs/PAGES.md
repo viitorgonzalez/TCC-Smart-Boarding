@@ -27,7 +27,7 @@
 | Minhas idas | 🎓 | Histórico de presença dos últimos 6 meses | `GET /api/users/me/attendance` | — |
 | Acompanhar trajeto | 🎓 | Checklist das paradas e tempo até a instituição do aluno | `GET /api/trip/{listId}` | [`trip-follow.md`](./specs/aluno/trip-follow.md) |
 | Carteirinha | 🎓 | Nome, instituição, curso e endereço curto pra conferência presencial | `GET /api/me` | [`student-card.md`](./specs/aluno/student-card.md) |
-| Relatórios (aluno) | 🎓 | Histórico dos últimos 7 dias | `GET /api/reports` (filtrado) | [`reports.md`](./specs/relatorios/reports.md) |
+| Relatórios (aluno) | 🎓 | Últimos 7 dias das rotas do aluno: direções, passageiros, veículos | `GET /api/me/reports`, `GET /api/me/reports/{id}` | [`student-reports.md`](./specs/relatorios/student-reports.md) |
 
 ## Notificações (🎓🧑‍💼)
 
