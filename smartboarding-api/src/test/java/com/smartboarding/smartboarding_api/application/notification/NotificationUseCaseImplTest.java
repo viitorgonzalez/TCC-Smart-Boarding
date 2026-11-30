@@ -208,4 +208,51 @@ class NotificationUseCaseImplTest {
 
         verify(notificationRepository).findVisible(List.of(routeId), NOW);
     }
+
+    // Tabela 4.12 (UC09): o aviso de uma rota "não chega aos alunos das demais rotas".
+    @Test
+    void avisoDeRotaVaiSoParaMembrosDaRota() {
+        UUID rota = UUID.randomUUID();
+        when(notificationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(deviceTokenRepository.findTokensOfRouteMembers(rota)).thenReturn(List.of("membro"));
+
+        useCase().publish("Atraso", "O ônibus vai atrasar", rota, 6, UUID.randomUUID());
+
+        verify(fcmPort).sendToTokens(List.of("membro"), "Atraso", "O ônibus vai atrasar");
+        verify(deviceTokenRepository, never()).findAllTokens();
+    }
+
+    // UC do trajeto: "os alunos inscritos recebem uma notificação a cada ação". O aviso
+    // continua gravado para a rota inteira (mural).
+    @Test
+    void acaoDoTrajetoVaiSoParaInscritos() {
+        UUID rota = UUID.randomUUID();
+        UUID listaId = UUID.randomUUID();
+        var lista = com.smartboarding.smartboarding_api.domain.list.entity.DailyList.builder()
+                .id(listaId)
+                .route(com.smartboarding.smartboarding_api.domain.route.entity.Route.builder()
+                        .id(rota).name("Rota").build())
+                .build();
+        when(notificationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(deviceTokenRepository.findTokensOfActiveEntries(listaId)).thenReturn(List.of("inscrito"));
+
+        Notification salvo = useCase().publishForList("Trajeto iniciado", "Saiu", lista, 6);
+
+        assertThat(salvo.getRouteId()).isEqualTo(rota);
+        verify(fcmPort).sendToTokens(List.of("inscrito"), "Trajeto iniciado", "Saiu");
+        verify(deviceTokenRepository, never()).findTokensOfRouteMembers(any());
+        verify(deviceTokenRepository, never()).findAllTokens();
+    }
+
+    @Test
+    void semAparelhoNaoChamaFcm() {
+        UUID rota = UUID.randomUUID();
+        when(notificationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(deviceTokenRepository.findTokensOfRouteMembers(rota)).thenReturn(List.of());
+
+        useCase().publish("Aviso", "Mensagem", rota, null, null);
+
+        verify(notificationRepository).save(any());
+        verify(fcmPort, never()).sendToTokens(anyList(), anyString(), anyString());
+    }
 }

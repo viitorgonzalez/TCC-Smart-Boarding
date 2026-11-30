@@ -22,6 +22,8 @@ public class DeviceTokenRepositoryAdapter implements DeviceTokenRepositoryPort {
     @Override public Optional<DeviceToken> findByUserIdAndToken(UUID userId, String token) { return jpa.findByUserIdAndToken(userId, token); }
     @Override public List<DeviceToken> findByUserId(UUID userId) { return jpa.findByUserId(userId); }
     @Override public List<String> findAllTokens() { return jpa.findAllTokens(); }
+    @Override public List<String> findTokensOfRouteMembers(UUID routeId) { return jpa.findTokensOfRouteMembers(routeId); }
+    @Override public List<String> findTokensOfActiveEntries(UUID dailyListId) { return jpa.findTokensOfActiveEntries(dailyListId); }
 
     @Override
     @Transactional

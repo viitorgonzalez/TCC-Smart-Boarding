@@ -10,5 +10,13 @@ public interface PublishNotificationUseCase {
     Notification publishIndependente(String title, String body, UUID routeId,
                                      Integer durationHours, UUID authorId);
 
+    /**
+     * Ação do trajeto: grava o aviso para a rota (mural) e manda push só para os
+     * inscritos ativos da lista. Transação própria, como o publishIndependente.
+     */
+    Notification publishForList(String title, String body,
+                                com.smartboarding.smartboarding_api.domain.list.entity.DailyList list,
+                                Integer durationHours);
+
     void deleteAll(java.util.List<UUID> ids);
 }

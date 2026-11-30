@@ -61,7 +61,28 @@ public class NotificationUseCaseImpl implements SendBroadcastUseCase, SendToUser
     @Transactional
     public Notification publish(String title, String body, UUID routeId,
                                 Integer durationHours, UUID authorId) {
-        Notification saved = notificationRepository.save(Notification.builder()
+        Notification saved = save(title, body, routeId, durationHours, authorId);
+
+        // Aviso de rota vai só para os aparelhos dos membros dela (Tabela 4.12).
+        pushBestEffort(routeId == null
+                ? deviceTokenRepository::findAllTokens
+                : () -> deviceTokenRepository.findTokensOfRouteMembers(routeId), title, body);
+        return saved;
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public Notification publishForList(String title, String body,
+                                       com.smartboarding.smartboarding_api.domain.list.entity.DailyList list,
+                                       Integer durationHours) {
+        Notification saved = save(title, body, list.getRoute().getId(), durationHours, null);
+        pushBestEffort(() -> deviceTokenRepository.findTokensOfActiveEntries(list.getId()), title, body);
+        return saved;
+    }
+
+    private Notification save(String title, String body, UUID routeId,
+                              Integer durationHours, UUID authorId) {
+        return notificationRepository.save(Notification.builder()
                 .title(title)
                 .body(body)
                 .routeId(routeId)
@@ -70,13 +91,20 @@ public class NotificationUseCaseImpl implements SendBroadcastUseCase, SendToUser
                         ? null
                         : LocalDateTime.now(clock).plusHours(durationHours))
                 .build());
+    }
 
+    private void pushBestEffort(java.util.function.Supplier<List<String>> destinos,
+                                String title, String body) {
         try {
-            execute(title, body);
+            List<String> tokens = destinos.get();
+            if (tokens.isEmpty()) {
+                log.info("Push ignorado: nenhum aparelho de destino para '{}'.", title);
+                return;
+            }
+            fcmPort.sendToTokens(tokens, title, body);
         } catch (Exception e) {
             log.error("Aviso gravado, mas o push falhou: {}", e.getMessage());
         }
-        return saved;
     }
 
     @Override

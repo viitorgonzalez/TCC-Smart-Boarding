@@ -15,4 +15,16 @@ public interface DeviceTokenJpaRepository extends JpaRepository<DeviceToken, UUI
 
     @Query("SELECT dt.token FROM DeviceToken dt")
     List<String> findAllTokens();
+
+    @Query(value = """
+            SELECT dt.token FROM device_tokens dt
+            JOIN route_members rm ON rm.user_id = dt.user_id
+            WHERE rm.route_id = :routeId""", nativeQuery = true)
+    List<String> findTokensOfRouteMembers(@org.springframework.data.repository.query.Param("routeId") UUID routeId);
+
+    @Query(value = """
+            SELECT dt.token FROM device_tokens dt
+            JOIN list_entries le ON le.user_id = dt.user_id
+            WHERE le.daily_list_id = :listId AND le.is_active = true""", nativeQuery = true)
+    List<String> findTokensOfActiveEntries(@org.springframework.data.repository.query.Param("listId") UUID dailyListId);
 }
