@@ -263,7 +263,7 @@ class ListControllerTest extends WebMvcTestSupport {
                                 {"routeId":"bbbbbbbb-0000-0000-0000-000000000001","date":"2026-09-10"}"""))
                 .andExpect(status().isForbidden());
 
-        verify(manageDailyListUseCase, never()).create(any(), any());
+        verify(manageDailyListUseCase, never()).create(any(), any(), any());
     }
 
     @Test
@@ -436,7 +436,7 @@ class ListControllerTest extends WebMvcTestSupport {
 
     @Test
     void adminCriaListaERecebeAListaCriada() throws Exception {
-        when(manageDailyListUseCase.create(eq(ROUTE_ID), any())).thenReturn(lista());
+        when(manageDailyListUseCase.create(eq(ROUTE_ID), any(), any())).thenReturn(lista());
 
         mvc.perform(post("/api/lists").with(admin())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -444,12 +444,25 @@ class ListControllerTest extends WebMvcTestSupport {
                                 {"routeId":"bbbbbbbb-0000-0000-0000-000000000001","date":"2026-09-10"}"""))
                 .andExpect(status().isCreated());
 
-        verify(manageDailyListUseCase).create(ROUTE_ID, LocalDate.of(2026, 9, 10));
+        verify(manageDailyListUseCase).create(ROUTE_ID, LocalDate.of(2026, 9, 10), null);
+    }
+
+    @Test
+    void criarListaRepassaOMotivo() throws Exception {
+        when(manageDailyListUseCase.create(eq(ROUTE_ID), any(), any())).thenReturn(lista());
+
+        mvc.perform(post("/api/lists").with(admin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"routeId":"bbbbbbbb-0000-0000-0000-000000000001","date":"2026-09-10","reason":"Ônibus extra"}"""))
+                .andExpect(status().isCreated());
+
+        verify(manageDailyListUseCase).create(ROUTE_ID, LocalDate.of(2026, 9, 10), "Ônibus extra");
     }
 
     @Test
     void listaExistenteNoMesmoDiaDevolve409() throws Exception {
-        when(manageDailyListUseCase.create(any(), any()))
+        when(manageDailyListUseCase.create(any(), any(), any()))
                 .thenThrow(new ConflictException("LIST_ALREADY_EXISTS", "Já existe lista dessa rota."));
 
         mvc.perform(post("/api/lists").with(admin())

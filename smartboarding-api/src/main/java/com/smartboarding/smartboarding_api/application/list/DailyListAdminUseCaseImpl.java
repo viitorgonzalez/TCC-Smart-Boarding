@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -61,29 +62,52 @@ public class DailyListAdminUseCaseImpl implements ManageDailyListUseCase {
 
     @Override
     @Transactional
-    public DailyList create(UUID routeId, LocalDate date) {
+    public DailyList create(UUID routeId, LocalDate date, String reason) {
         Route route = routeRepository.findById(routeId)
                 .orElseThrow(() -> new NotFoundException("Rota não encontrada"));
         if (dailyListRepository.existsByRouteIdAndDate(routeId, date)) {
             throw new ConflictException("LIST_ALREADY_EXISTS",
                     "Já existe lista dessa rota para essa data.");
         }
+        // Lista de hoje criada depois do horário de fechamento é abertura fora
+        // do horário (seção 4.7.1): mesmo tratamento da reabertura.
+        boolean foraDoHorario = isForaDoHorario(route, date);
+        if (foraDoHorario) {
+            exigirMotivo(reason);
+        }
         DailyList created = dailyListRepository.save(DailyList.builder()
                 .route(route)
                 .date(date)
                 .status(ListStatus.OPEN)
+                .manualOverride(foraDoHorario)
                 .build());
-        log.info("Lista criada manualmente: {} em {}", route.getName(), date);
+        if (foraDoHorario) {
+            publishNotificationUseCase.publish("Lista aberta fora do horário", reason.trim(),
+                    route.getId(), NOTICE_DURATION_HOURS, null);
+        }
+        log.info("Lista criada manualmente: {} em {}{}", route.getName(), date,
+                foraDoHorario ? " (fora do horário)" : "");
         return created;
+    }
+
+    private boolean isForaDoHorario(Route route, LocalDate date) {
+        LocalTime closeTime = route.getCloseTime();
+        return closeTime != null
+                && date.isEqual(LocalDate.now(clock))
+                && !LocalTime.now(clock).isBefore(closeTime);
+    }
+
+    private static void exigirMotivo(String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new BadRequestException("REASON_REQUIRED",
+                    "Explique o motivo — ele vai no aviso enviado aos alunos.");
+        }
     }
 
     @Override
     @Transactional
     public DailyList setStatus(UUID listId, ListStatus status, String reason) {
-        if (reason == null || reason.isBlank()) {
-            throw new BadRequestException("REASON_REQUIRED",
-                    "Explique o motivo — ele vai no aviso enviado aos alunos.");
-        }
+        exigirMotivo(reason);
         DailyList list = dailyListRepository.findById(listId)
                 .orElseThrow(() -> new NotFoundException("Lista não encontrada"));
         list.setStatus(status);
