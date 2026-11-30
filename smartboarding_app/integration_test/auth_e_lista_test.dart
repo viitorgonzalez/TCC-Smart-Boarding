@@ -8,13 +8,10 @@ const _studentEmail = 'fernanda@student.com';
 const _studentPassword = 'sb@2026';
 const _apiBaseUrl = String.fromEnvironment('API_BASE_URL');
 
-/// Deixa o aluno no ponto de partida, pela API, antes de abrir o app:
-/// - as contas do seed não têm endereço, e sem endereço o aluno não entra na
-///   lista (RN29); o próprio aluno grava o endereço sem aprovação (RN34,
-///   `PUT /api/me/address`);
-/// - se uma rodada anterior o deixou inscrito, sai da lista, para o teste
-///   poder rodar de novo no mesmo banco.
-/// A entrada na lista continua sendo feita pela interface.
+/// Deixa o aluno no ponto de partida, pela API, antes de abrir o app: se uma
+/// rodada anterior o deixou inscrito, sai da lista, para o teste poder rodar de
+/// novo no mesmo banco. O perfil já vem completo do seed (db/seed/V9); a
+/// entrada na lista é feita pela interface.
 Future<void> _prepararAluno() async {
   final dio = Dio(BaseOptions(baseUrl: _apiBaseUrl));
   final login = await dio.post(
@@ -22,18 +19,6 @@ Future<void> _prepararAluno() async {
     data: {'email': _studentEmail, 'password': _studentPassword},
   );
   final token = login.data['data']['token'] as String;
-  await dio.put(
-    '/api/me/address',
-    data: {
-      'zipCode': '35570-000',
-      'street': 'Rua Dr. Teixeira Soares',
-      'neighborhood': 'Centro',
-      'city': 'Formiga',
-      'state': 'MG',
-      'streetNumber': '100',
-    },
-    options: Options(headers: {'Authorization': 'Bearer $token'}),
-  );
   final hoje = await dio.get(
     '/api/lists/today',
     options: Options(headers: {'Authorization': 'Bearer $token'}),

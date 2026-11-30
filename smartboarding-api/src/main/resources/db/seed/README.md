@@ -26,10 +26,12 @@ hash original, entao senha redefinida localmente fica como esta. O `SeedPassword
 confere os dois hashes contra o pepper de dev. Com outro `PASSWORD_PEPPER` o login do seed falha:
 use o de dev, ou o fluxo de "esqueci minha senha".
 
-Os alunos do seed **nao tem endereco**, e sem endereco ninguem entra na lista (RN29): antes de
-entrar, o aluno passa pelo "Completar perfil". O e2e (`integration_test/auth_e_lista_test.dart`)
-grava o endereco pela API (`PUT /api/me/address`, que o aluno faz sozinho pela RN34) antes de
-abrir o app.
+Perfil dos alunos (RN29: nome, telefone, endereco e instituicao): o `V2` nao gravava endereco, e
+o `V9__seed_student_addresses.sql` completa, por `UPDATE`, o endereco de todos os alunos **menos a
+`helena@student.com`**, que fica sem endereco **de proposito**: e a conta para mostrar o aviso de
+perfil incompleto na demonstracao (monografia 4.7.4). Ela esta fora da lista do dia, entao o aviso
+aparece na "Lista de hoje" no lugar do botao "Entrar na lista". O `V9` so preenche quem ainda esta
+sem CEP. O `SeedProfilesIT` sobe o banco com o seed e confere as duas coisas.
 
 ## Nao edite o `.sql` depois de aplicado
 
