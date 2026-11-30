@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/utils/app_clock.dart';
@@ -22,12 +24,19 @@ class DailyListSection extends StatefulWidget {
 
   final ValueChanged<({String openTime, String closeTime})> onScheduleChanged;
 
+  /// Só para testes; o padrão é o serviço real.
+  final ListService? service;
+
+  /// Mesmo intervalo do acompanhamento do trajeto (RF07).
+  static const pollInterval = Duration(seconds: 20);
+
   const DailyListSection({
     super.key,
     required this.routeId,
     required this.onScheduleChanged,
     this.openTime,
     this.closeTime,
+    this.service,
   });
 
   @override
@@ -35,30 +44,52 @@ class DailyListSection extends StatefulWidget {
 }
 
 class _DailyListSectionState extends State<DailyListSection> {
-  final _service = ListService();
+  late final ListService _service = widget.service ?? ListService();
   final _routeService = RouteService();
   DailyList? _list;
   bool _loading = true;
+
+  Timer? _timer;
+
+  /// Sobe a cada busca; resposta de uma busca que não é mais a última é
+  /// descartada (um tique atrasado não desfaz o fechar/reabrir do admin).
+  int _geracao = 0;
 
   @override
   void initState() {
     super.initState();
     _reload(mostrarCarregando: true);
+    _timer = Timer.periodic(
+      DailyListSection.pollInterval,
+      (_) => _reload(silencioso: true),
+    );
   }
 
-  Future<void> _reload({bool mostrarCarregando = false}) async {
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  /// [silencioso]: tique do polling (RF07) — falha mantém o card e não
+  /// mostra snackbar; o próximo tique tenta de novo.
+  Future<void> _reload({
+    bool mostrarCarregando = false,
+    bool silencioso = false,
+  }) async {
+    final geracao = ++_geracao;
     if (mostrarCarregando) setState(() => _loading = true);
     try {
       final lists = await _service.getListsByDate(relogioDoApp.now());
-      if (!mounted) return;
+      if (!mounted || geracao != _geracao) return;
       setState(() {
         _list = lists.where((l) => l.routeId == widget.routeId).firstOrNull;
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || geracao != _geracao) return;
       setState(() => _loading = false);
-      showErrorSnackBar(context, AppException.fromError(e));
+      if (!silencioso) showErrorSnackBar(context, AppException.fromError(e));
     }
   }
 
