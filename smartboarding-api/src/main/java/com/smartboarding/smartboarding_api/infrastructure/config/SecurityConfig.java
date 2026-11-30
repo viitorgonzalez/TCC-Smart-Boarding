@@ -3,6 +3,7 @@ package com.smartboarding.smartboarding_api.infrastructure.config;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -17,6 +18,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import com.smartboarding.smartboarding_api.infrastructure.auth.DevPasswordPepper;
 import com.smartboarding.smartboarding_api.infrastructure.auth.PepperedPasswordEncoder;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -144,7 +146,8 @@ public class SecurityConfig {
 
     @Bean
     public PasswordEncoder passwordEncoder(
-            @Value("${app.security.password-pepper}") String pepper) {
+            @Value("${app.security.password-pepper}") String pepper, Environment environment) {
+        DevPasswordPepper.assertAllowed(pepper, environment.getActiveProfiles());
         return new PepperedPasswordEncoder(pepper);
     }
 }

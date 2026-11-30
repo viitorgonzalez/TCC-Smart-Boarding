@@ -6,14 +6,11 @@ name: e2e
 # o que não presta é o emulador no runner. Rode com:
 #   gh workflow run e2e.yml
 #
-# ⚠️ AINDA NÃO PASSA, e agora por um motivo a mais: o teste loga com uma conta do
-# seed, cujos hashes Argon2id só batem com o PASSWORD_PEPPER que os gerou. Aqui o
-# pepper é gerado por execução (não versionamos segredo), então o login do seed
-# falha. Resolver exige escolher um caminho:
-#   (a) um pepper de dev fixo e documentado, com os hashes do seed regerados; ou
-#   (b) o workflow montar o ambiente todo pela API (admin, rota, parada, código,
-#       aluno) -- o BOOTSTRAP_ADMIN_EMAIL não serve junto do seed, porque ele só
-#       promove quando não existe nenhum admin.
+# O login do seed funciona: o PASSWORD_PEPPER abaixo é o pepper PÚBLICO de
+# dev/teste (documentado no .env.example e em docs/spec.md da API), com o qual os
+# hashes do seed foram gerados (db/seed/V8). Ele só vale com os perfis
+# local/dev/test -- a API recusa subir com ele em prod. O único impedimento para
+# rodar automático continua sendo o emulador no runner.
 on:
   workflow_dispatch:
 
@@ -33,7 +30,7 @@ jobs:
           distribution: temurin
           cache: maven
 
-      # Postgres aqui é manual (o e2e roda o jar da API de verdade, não Testcontainers) — credencial gerada em runtime pra não versionar nada.
+      # Postgres aqui é manual (o e2e roda o jar da API de verdade, não Testcontainers) — credencial gerada em runtime pra não versionar nada (menos o pepper, que é o público de dev: os hashes do seed dependem dele).
       - name: Gera credenciais efêmeras
         run: |
           {
@@ -41,7 +38,8 @@ jobs:
             echo "DB_USER=e2e_$(openssl rand -hex 6)"
             echo "DB_PASSWORD=$(openssl rand -hex 24)"
             echo "JWT_SECRET=$(openssl rand -hex 32)"
-            echo "PASSWORD_PEPPER=$(openssl rand -hex 32)"
+            # Pepper público de dev: lido do .env.example, a fonte única do valor.
+            grep '^PASSWORD_PEPPER=' smartboarding-api/.env.example
           } >> "$GITHUB_ENV"
 
       - name: Sobe Postgres 16

@@ -1,0 +1,2 @@
+UPDATE users SET password = '$argon2id$v=19$m=16384,t=2,p=1$aD/MYT+E4BgdgYmbxQHPgQ$MBYu5iJqSRGe796ZDIlbboSQtJ1vAIfMGkPahzNcefM' WHERE password = '$argon2id$v=19$m=16384,t=2,p=1$Dbh9QDoCbk5sXcTCOMEN7g$whClh9dWJn7R3wJsa0zMmpWUhuY7K/cDTehxp55szro';
+UPDATE users SET password = '$argon2id$v=19$m=16384,t=2,p=1$8tRFgnpm8a8N9arTIZy2Iw$eTfnHbQOVgmJVXzxIJ42raocSaRHTgMPEx/xly6J4wc' WHERE email = 'vitor@student.com' AND password = '$argon2id$v=19$m=16384,t=2,p=1$S7T5teEEXPXTjhGwkn8Cdg$1UeehCZjST2T8++a50HdihifQLuhRmm2MQxcAhACrb8';

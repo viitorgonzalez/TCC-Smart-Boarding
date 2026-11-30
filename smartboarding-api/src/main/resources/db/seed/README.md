@@ -16,10 +16,22 @@ Quem carrega: `application-dev.properties` (`spring.flyway.locations` inclui
 ## Credenciais
 
 Senha de todas as contas do seed: `sb@2026` (hash Argon2id+pepper compartilhado entre elas).
-Excecao: `vitor@student.com` usa `sb@2026@123` (hash proprio). Os hashes gravados no `.sql` so
-batem com o `PASSWORD_PEPPER` usado pra gera-los — pepper diferente faz o login do seed falhar.
-Se o seu `PASSWORD_PEPPER` local for outro, use o fluxo de "esqueci minha senha" pra redefinir, ou
-gere os hashes de novo com o seu pepper.
+Excecao: `vitor@student.com` usa `sb@2026@123` (hash proprio).
+
+Os hashes valem com o **pepper publico de dev/teste**
+(`unit-teste-pepper-fixo-de-32-caracteres-no-minimo`, o valor padrao do `.env.example`). Quem
+grava esses hashes e o `V8__seed_dev_pepper.sql`: ele troca, por `UPDATE`, os hashes que o `V2`
+inseriu (gerados com um pepper antigo), sem editar o `V2` — e so troca conta que ainda esta com o
+hash original, entao senha redefinida localmente fica como esta. O `SeedPasswordHashesTest`
+confere os dois hashes contra o pepper de dev. Com outro `PASSWORD_PEPPER` o login do seed falha:
+use o de dev, ou o fluxo de "esqueci minha senha".
+
+Perfil dos alunos (RN29: nome, telefone, endereco e instituicao): o `V2` nao gravava endereco, e
+o `V9__seed_student_addresses.sql` completa, por `UPDATE`, o endereco de todos os alunos **menos a
+`helena@student.com`**, que fica sem endereco **de proposito**: e a conta para mostrar o aviso de
+perfil incompleto na demonstracao (monografia 4.7.4). Ela esta fora da lista do dia, entao o aviso
+aparece na "Lista de hoje" no lugar do botao "Entrar na lista". O `V9` so preenche quem ainda esta
+sem CEP. O `SeedProfilesIT` sobe o banco com o seed e confere as duas coisas.
 
 ## Nao edite o `.sql` depois de aplicado
 
