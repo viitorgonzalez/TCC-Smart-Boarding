@@ -37,8 +37,9 @@ class NotificationService {
     );
   }
 
-  Future<void> removeToken() async {
-    await _dio.delete('/api/devices/token');
+  /// Logout: remove só o token deste aparelho; os outros da conta continuam.
+  Future<void> removeToken(String token) async {
+    await _dio.delete('/api/devices/token', data: {'token': token});
   }
 
   Future<void> deleteNotifications(List<String> ids) async {

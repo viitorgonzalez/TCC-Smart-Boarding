@@ -77,7 +77,7 @@ class TripUseCaseImplTest {
         DailyList saved = useCase.start(LIST_ID);
 
         assertThat(saved.getTripStartedAt()).isEqualTo(NOW);
-        verify(publishNotificationUseCase).publishIndependente(anyString(), anyString(), eq(ROUTE_ID), anyInt(), isNull());
+        verify(publishNotificationUseCase).publishForList(anyString(), anyString(), daListaDoTrajeto(), anyInt());
     }
 
     @Test
@@ -116,8 +116,7 @@ class TripUseCaseImplTest {
         useCase.checkpoint(LIST_ID, MAIN_STOP);
 
         verify(checkpointRepository).save(any(TripCheckpoint.class));
-        verify(publishNotificationUseCase).publishIndependente(anyString(), contains("Rodoviária de Pimenta"),
-                eq(ROUTE_ID), anyInt(), isNull());
+        verify(publishNotificationUseCase).publishForList(anyString(), contains("Rodoviária de Pimenta"), daListaDoTrajeto(), anyInt());
     }
 
     @Test
@@ -129,7 +128,7 @@ class TripUseCaseImplTest {
         useCase.checkpoint(LIST_ID, MAIN_STOP);
 
         verify(checkpointRepository, never()).save(any());
-        verify(publishNotificationUseCase, never()).publishIndependente(any(), any(), any(), any(), any());
+        verify(publishNotificationUseCase, never()).publishForList(any(), any(), any(), any());
     }
 
     @Test
@@ -146,7 +145,7 @@ class TripUseCaseImplTest {
         DailyList saved = useCase.finish(LIST_ID);
 
         assertThat(saved.getTripFinishedAt()).isEqualTo(NOW);
-        verify(publishNotificationUseCase).publishIndependente(anyString(), anyString(), eq(ROUTE_ID), anyInt(), isNull());
+        verify(publishNotificationUseCase).publishForList(anyString(), anyString(), daListaDoTrajeto(), anyInt());
     }
 
     @Test
@@ -257,10 +256,9 @@ class TripUseCaseImplTest {
 
         useCase.checkpoint(LIST_ID, MAIN_STOP);
 
-        verify(publishNotificationUseCase).publishIndependente(
+        verify(publishNotificationUseCase).publishForList(
                 org.mockito.ArgumentMatchers.contains("(volta)"),
-                org.mockito.ArgumentMatchers.contains("(volta)"),
-                eq(ROUTE_ID), anyInt(), isNull());
+                org.mockito.ArgumentMatchers.contains("(volta)"), daListaDoTrajeto(), anyInt());
     }
 
     @Test
@@ -304,7 +302,7 @@ class TripUseCaseImplTest {
     void falhaNoAvisoNaoDerrubaOCheckpoint() {
         org.mockito.Mockito.doThrow(new RuntimeException("banco fora"))
                 .when(publishNotificationUseCase)
-                .publishIndependente(any(), any(), any(), any(), any());
+                .publishForList(any(), any(), any(), any());
 
         org.assertj.core.api.Assertions
                 .assertThatCode(() -> useCase.start(LIST_ID))
@@ -326,5 +324,37 @@ class TripUseCaseImplTest {
         DailyList saved = useCase.start(LIST_ID);
 
         assertThat(saved.getTripStartedAt()).isNotNull();
+    }
+
+    /** A ação do trajeto vai para a lista do dia (push só aos inscritos), não para a rota inteira. */
+    private static com.smartboarding.smartboarding_api.domain.list.entity.DailyList daListaDoTrajeto() {
+        return org.mockito.ArgumentMatchers.argThat(l -> l != null && LIST_ID.equals(l.getId()));
+    }
+
+    // RF13 / UC do trajeto: cada ação avisa os inscritos, inclusive as que o
+    // sistema dispara sozinho ao marcar o último ponto de cada perna.
+    @Test
+    void idaConcluidaAvisaOsInscritos() {
+        rotaComDoisPontos();
+        when(dailyListRepository.findById(LIST_ID))
+                .thenReturn(Optional.of(listWith(NOW.minusMinutes(30), null)));
+        jaMarcados(TripLeg.OUTBOUND, MAIN_STOP, SEGUNDO_PONTO);
+
+        useCase.checkpoint(LIST_ID, SEGUNDO_PONTO);
+
+        verify(publishNotificationUseCase).publishForList(eq("Ida concluída"), anyString(), daListaDoTrajeto(), anyInt());
+    }
+
+    @Test
+    void fimPeloUltimoPontoDaVoltaAvisaOsInscritos() {
+        rotaComDoisPontos();
+        var naVolta = listWith(NOW.minusHours(3), null);
+        naVolta.setOutboundFinishedAt(NOW.minusHours(1));
+        when(dailyListRepository.findById(LIST_ID)).thenReturn(Optional.of(naVolta));
+        jaMarcados(TripLeg.RETURN, SEGUNDO_PONTO, MAIN_STOP);
+
+        useCase.checkpoint(LIST_ID, MAIN_STOP);
+
+        verify(publishNotificationUseCase).publishForList(eq("Trajeto finalizado"), anyString(), daListaDoTrajeto(), anyInt());
     }
 }

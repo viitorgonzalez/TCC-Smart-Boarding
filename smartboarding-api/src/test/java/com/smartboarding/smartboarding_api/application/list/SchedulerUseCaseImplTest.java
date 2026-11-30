@@ -21,7 +21,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -218,5 +218,21 @@ class SchedulerUseCaseImplTest {
 
         verify(dailyListRepository, never()).save(any());
         verify(routeRepository, never()).findAllByIsActiveTrue();
+    }
+
+    // RF13: o fechamento avisa a rota (mural + push aos membros) e cada inscrito.
+    @Test
+    void listaFechadaAvisaRotaEInscritos() {
+        DailyList lista = listaNormalDeSexta();
+        UUID aluno = UUID.randomUUID();
+        when(listEntryRepository.findAllByDailyListIdAndIsActiveTrue(lista.getId())).thenReturn(List.of(
+                com.smartboarding.smartboarding_api.domain.list.entity.ListEntry.builder()
+                        .user(com.smartboarding.smartboarding_api.domain.user.entity.User.builder().id(aluno).build())
+                        .dailyList(lista).build()));
+
+        schedulerAt(FRIDAY, LocalTime.of(16, 0)).close();
+
+        verify(publishNotificationUseCase).publish(eq("Lista de hoje fechada"), anyString(), eq(ROUTE_ID), anyInt(), isNull());
+        verify(sendToUserUseCase).execute(eq(aluno), eq("Lista fechada"), anyString());
     }
 }

@@ -1,8 +1,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Android 13+: o push só aparece com a permissão que o app pede depois do login. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
         android:label="smartboarding_app"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <!-- Push com o app em segundo plano ou fechado cai no mesmo canal do app aberto. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="avisos" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
