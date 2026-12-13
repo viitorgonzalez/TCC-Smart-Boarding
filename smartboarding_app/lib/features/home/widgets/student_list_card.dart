@@ -43,6 +43,9 @@ class StudentListCard extends StatelessWidget {
     final list = item.list;
     final hasCloseTime = parseTimeOfDay(list.closeTime) != null;
     final acceptingChanges = list.acceptsChanges;
+    // Aberta pelo admin fora do horário: aceita entrada, mas o horário de
+    // fechamento já passou — o rótulo não pode dizer que ainda vai fechar.
+    final closesLater = acceptingChanges && !list.openedOutsideHours;
 
     return AppCard(
       child: Column(
@@ -100,9 +103,9 @@ class StudentListCard extends StatelessWidget {
               ),
               Expanded(
                 child: StatBlock(
-                  label: acceptingChanges ? 'Fecha às' : 'Fechou às',
+                  label: closesLater ? 'Fecha às' : 'Fechou às',
                   value: hasCloseTime ? formatCloseTime(list.closeTime) : '—',
-                  valueColor: acceptingChanges
+                  valueColor: closesLater
                       ? AppColors.deepTeal
                       : AppColors.textSecondary,
                 ),
