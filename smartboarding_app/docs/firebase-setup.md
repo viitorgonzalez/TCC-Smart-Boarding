@@ -17,7 +17,7 @@ Status: **push ativado no código (app e API); depende só da configuração no 
 | Permissão | `POST_NOTIFICATIONS` no manifesto; a caixa do Android aparece uma vez, depois do login. |
 | Token | Registrado depois de qualquer login (senha, Google, cadastro) e ao abrir o app já logado; registrado de novo quando o FCM troca o token; removido no logout (só o deste aparelho), antes de limpar a sessão. |
 | Gradle | O plugin `com.google.gms.google-services` só é aplicado se `android/app/google-services.json` existir. |
-| API | Aviso de rota vai para os aparelhos dos **membros da rota** (Tabela 4.12); ação do trajeto vai só para os **inscritos ativos** da lista do dia; mensagens individuais (advertência, "Lista fechada", "Inscrição confirmada") só para a pessoa. Tokens que o FCM declara inválidos são apagados. |
+| API | Aviso de rota vai para os aparelhos dos **membros da rota** (Tabela 4.12); aviso geral (sem rota, RF14) vai para todos os aparelhos; ação do trajeto vai só para os **inscritos ativos** da lista do dia; mensagens individuais (advertência, "Lista fechada", "Inscrição confirmada") só para a pessoa. Tokens que o FCM declara inválidos são apagados. |
 
 O app usa a configuração nativa lida do `google-services.json` (sem `flutterfire` e sem
 `lib/firebase_options.dart`).

@@ -8,7 +8,7 @@ class NotificationService {
   Future<void> broadcast(
     String title,
     String body, {
-    required String routeId,
+    String? routeId,
     int? durationHours,
   }) async {
     await _dio.post(
@@ -16,7 +16,7 @@ class NotificationService {
       data: {
         'title': title,
         'body': body,
-        'routeId': routeId,
+        'routeId': ?routeId,
         'durationHours': ?durationHours,
       },
     );

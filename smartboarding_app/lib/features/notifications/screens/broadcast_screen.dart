@@ -26,6 +26,9 @@ class _BroadcastScreenState extends State<BroadcastScreen> {
   int? _durationHours = 24;
   String? _routeId;
 
+  /// Aviso geral (RF14, Tabela 4.12): vai sem rota e chega a todos.
+  static const _todas = 'todas';
+
   static const _durations = <({String label, int? hours})>[
     (label: '1 hora', hours: 1),
     (label: '6 horas', hours: 6),
@@ -46,14 +49,14 @@ class _BroadcastScreenState extends State<BroadcastScreen> {
     if (!_formKey.currentState!.validate()) return;
     final routeId = _routeId;
     if (routeId == null) {
-      showErrorSnackBar(context, 'Escolha a rota que vai receber o aviso.');
+      showErrorSnackBar(context, 'Escolha quem vai receber o aviso.');
       return;
     }
     try {
       await context.read<NotificationProvider>().broadcast(
         _titleCtrl.text.trim(),
         _bodyCtrl.text.trim(),
-        routeId: routeId,
+        routeId: routeId == _todas ? null : routeId,
         durationHours: _durationHours,
       );
       if (!mounted) return;
@@ -116,7 +119,10 @@ class _BroadcastScreenState extends State<BroadcastScreen> {
             const SectionTitle('Rota'),
             const SizedBox(height: 4),
             Text(
-              'O aviso vai para quem pega essa rota.',
+              // Com uma rota só, igual à Figura 5.9(b).
+              routes.length > 1
+                  ? 'O aviso vai para quem pega a rota escolhida, ou para todos.'
+                  : 'O aviso vai para quem pega essa rota.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 10),
@@ -127,6 +133,12 @@ class _BroadcastScreenState extends State<BroadcastScreen> {
                 onChanged: (v) => setState(() => _routeId = v),
                 child: Column(
                   children: [
+                    if (routes.length > 1)
+                      const RadioListTile<String?>(
+                        contentPadding: EdgeInsets.zero,
+                        value: _todas,
+                        title: Text('Todas as rotas'),
+                      ),
                     for (final route in routes)
                       RadioListTile<String?>(
                         contentPadding: EdgeInsets.zero,
