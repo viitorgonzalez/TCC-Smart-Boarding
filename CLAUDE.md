@@ -108,5 +108,5 @@ toda requisição; reaproveitá-lo entregaria o token do aluno a um host de terc
   têm a senha publicada no próprio arquivo, e um deploy que esqueça `SPRING_PROFILES_ACTIVE` não
   pode ganhar administrador de credencial conhecida por descuido. Banco sem o perfil `dev` sobe
   vazio — que é exatamente o que produção faz.
-- **Deploy:** ainda não há ambiente publicado, mas a API já está preparada: `Dockerfile` multi-stage (JRE + usuário sem privilégio), host/porta do banco externalizados (`DB_HOST`/`DB_PORT`, ou `SPRING_DATASOURCE_URL` inteiro) e `PORT` respeitado. Variáveis necessárias em `.env.prod.example`.
+- **Deploy:** ainda não há ambiente publicado, mas a API já está preparada: `Dockerfile` multi-stage (JRE + usuário sem privilégio), host/porta do banco externalizados (`DB_HOST`/`DB_PORT`, ou `SPRING_DATASOURCE_URL` inteiro) e `PORT` respeitado. Variáveis necessárias em `smartboarding-api/.env.prod.example`.
 - Commit/branch/PR: ver `../personal-harness/docs/CONVENTIONS.md`

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:smartboarding_app/core/providers/auth_provider.dart';
+import 'package:smartboarding_app/core/theme/app_theme.dart';
 import 'package:smartboarding_app/features/home/student_home_screen.dart';
 import 'package:smartboarding_app/features/home/widgets/student_list_card.dart';
 import 'package:smartboarding_app/features/lists/models/daily_list_model.dart';
@@ -28,27 +29,52 @@ const _foraDoHorario = {
   'acceptingEntries': true,
 };
 
-void main() {
-  testWidgets('cardMostraEntrarNaListaReabertaDepoisDoHorario', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: StudentListCard(
-              item: ListWithEnrollment(
-                list: DailyList.fromJson(_foraDoHorario),
-                isEnrolled: false,
-              ),
-              missingProfile: const [],
-              onEnter: (_) {},
-              onLeave: () {},
-              onFixProfile: () {},
+Future<void> _card(WidgetTester tester, Map<String, dynamic> json) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: StudentListCard(
+            item: ListWithEnrollment(
+              list: DailyList.fromJson(json),
+              isEnrolled: false,
             ),
+            missingProfile: const [],
+            onEnter: (_) {},
+            onLeave: () {},
+            onFixProfile: () {},
           ),
         ),
       ),
-    );
-    await tester.pump();
+    ),
+  );
+  await tester.pump();
+}
+
+Color? _corDoHorario(WidgetTester tester, String horario) =>
+    tester.widget<Text>(find.text(horario)).style?.color;
+
+void main() {
+  // O horário de fechamento já passou: o rótulo grande diz "Fechou às", em
+  // cinza como na lista fechada, e só a faixa de baixo conta que ainda aceita.
+  testWidgets('listaReabertaMostraFechouAsEmCinza', (tester) async {
+    await _card(tester, _foraDoHorario);
+
+    expect(find.text('FECHOU ÀS'), findsOneWidget);
+    expect(find.text('FECHA ÀS'), findsNothing);
+    expect(_corDoHorario(tester, '09:00'), AppColors.textSecondary);
+  });
+
+  // Figura 5.3: lista aberta antes do horário continua "FECHA ÀS" em destaque.
+  testWidgets('listaNoHorarioContinuaComoNaFigura53', (tester) async {
+    await _card(tester, {..._foraDoHorario, 'closeTime': '16:00:00'});
+
+    expect(find.text('FECHA ÀS'), findsOneWidget);
+    expect(_corDoHorario(tester, '16:00'), AppColors.deepTeal);
+  });
+
+  testWidgets('cardMostraEntrarNaListaReabertaDepoisDoHorario', (tester) async {
+    await _card(tester, _foraDoHorario);
 
     expect(find.text('Entrar na lista'), findsOneWidget);
     expect(
