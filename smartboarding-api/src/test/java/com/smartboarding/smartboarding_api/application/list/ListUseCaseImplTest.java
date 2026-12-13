@@ -201,8 +201,8 @@ class ListUseCaseImplTest {
         return list;
     }
 
-    @Test
-    void listaReabertaPeloAdminAceitaAlunoDepoisDoHorario() {
+    // Caso do teste listaReabertaPeloAdmin().
+    private void listaReabertaPeloAdminAceitaAlunoDepoisDoHorario() {
         var list = reabertaPeloAdmin(listWithCloseTime(LocalTime.of(16, 0), TODAY));
         var id = stubList(list);
         var useCase = useCaseAt(LocalTime.of(19, 0));
@@ -213,8 +213,8 @@ class ListUseCaseImplTest {
         verify(listEntryRepository).save(any());
     }
 
-    @Test
-    void listaReabertaPeloAdminDeixaSairDepoisDoHorario() {
+    // Caso do teste listaReabertaPeloAdmin().
+    private void listaReabertaPeloAdminDeixaSairDepoisDoHorario() {
         var list = reabertaPeloAdmin(listWithCloseTime(LocalTime.of(16, 0), TODAY));
         when(dailyListRepository.findById(list.getId())).thenReturn(Optional.of(list));
         var studentId = UUID.randomUUID();
@@ -231,8 +231,8 @@ class ListUseCaseImplTest {
         assertThat(entry.isActive()).isFalse();
     }
 
-    @Test
-    void listaFechadaPeloAdminContinuaBarrandoMesmoAntesDoHorario() {
+    // Caso do teste listaReabertaPeloAdmin().
+    private void listaFechadaPeloAdminContinuaBarrandoMesmoAntesDoHorario() {
         var list = reabertaPeloAdmin(listWithCloseTime(LocalTime.of(16, 0), TODAY));
         list.setStatus(ListStatus.CLOSED);
         var id = stubList(list);
@@ -244,8 +244,8 @@ class ListUseCaseImplTest {
         verify(listEntryRepository, never()).save(any());
     }
 
-    @Test
-    void listaReabertaDeOutroDiaContinuaBarrando() {
+    // Caso do teste listaReabertaPeloAdmin().
+    private void listaReabertaDeOutroDiaContinuaBarrando() {
         var list = reabertaPeloAdmin(listWithCloseTime(LocalTime.of(16, 0), TODAY.minusDays(1)));
         var id = stubList(list);
         var useCase = useCaseAt(LocalTime.of(19, 0));
@@ -279,8 +279,8 @@ class ListUseCaseImplTest {
                 .institutionId(UUID.randomUUID());
     }
 
-    @Test
-    void perfilCompletoEntraNaLista() {
+    // Caso do teste travaDePerfilIncompleto().
+    private void perfilCompletoEntraNaLista() {
         var aluno = alunoCompleto().build();
         var list = listaComAluno(aluno);
 
@@ -289,8 +289,8 @@ class ListUseCaseImplTest {
         assertThat(entry.isActive()).isTrue();
     }
 
-    @Test
-    void perfilSemTelefoneNaoEntra() {
+    // Caso do teste travaDePerfilIncompleto().
+    private void perfilSemTelefoneNaoEntra() {
         var aluno = alunoCompleto().phone(null).build();
         var list = listaComAluno(aluno);
 
@@ -300,8 +300,8 @@ class ListUseCaseImplTest {
                 .hasFieldOrPropertyWithValue("code", "PROFILE_INCOMPLETE_FOR_LIST");
     }
 
-    @Test
-    void perfilSemEnderecoCompletoNaoEntra() {
+    // Caso do teste travaDePerfilIncompleto().
+    private void perfilSemEnderecoCompletoNaoEntra() {
         var aluno = alunoCompleto()
                 .address(new com.smartboarding.smartboarding_api.domain.user.entity.Address())
                 .build();
@@ -312,8 +312,8 @@ class ListUseCaseImplTest {
                 .isInstanceOf(BadRequestException.class);
     }
 
-    @Test
-    void perfilSemInstituicaoNaoEntra() {
+    // Caso do teste travaDePerfilIncompleto().
+    private void perfilSemInstituicaoNaoEntra() {
         var aluno = alunoCompleto().institutionId(null).build();
         var list = listaComAluno(aluno);
 
@@ -322,8 +322,8 @@ class ListUseCaseImplTest {
                 .isInstanceOf(BadRequestException.class);
     }
 
-    @Test
-    void oErroDizQuaisCamposFaltam() {
+    // Caso do teste travaDePerfilIncompleto().
+    private void oErroDizQuaisCamposFaltam() {
         var aluno = alunoCompleto().phone(null)
                 .address(new com.smartboarding.smartboarding_api.domain.user.entity.Address())
                 .build();
@@ -336,8 +336,8 @@ class ListUseCaseImplTest {
                 .isEqualTo(java.util.List.of("phone", "address"));
     }
 
-    @Test
-    void nascimentoECursoVaziosNaoImpedem() {
+    // Caso do teste travaDePerfilIncompleto().
+    private void nascimentoECursoVaziosNaoImpedem() {
         var aluno = alunoCompleto().birthDate(null).course(null).build();
         var list = listaComAluno(aluno);
 
@@ -346,8 +346,8 @@ class ListUseCaseImplTest {
         assertThat(entry).isNotNull();
     }
 
-    @Test
-    void adminNaoPassaPelaTravaDePerfil() {
+    // Caso do teste travaDePerfilIncompleto().
+    private void adminNaoPassaPelaTravaDePerfil() {
         var admin = User.builder().id(UUID.randomUUID())
                 .role(com.smartboarding.smartboarding_api.domain.user.entity.Role.ADMIN)
                 .fullName("Naiara").build();
@@ -373,8 +373,8 @@ class ListUseCaseImplTest {
         assertThat(entry.getTripType()).isEqualTo(TripType.TO_CAMPUS);
     }
 
-    @Test
-    void reentrarPorContaPropriaLimpaAMarcaDeAdicionadoPeloAdmin() {
+    // Caso do teste marcaDeIncluidoPeloAdmin().
+    private void reentrarPorContaPropriaLimpaAMarcaDeAdicionadoPeloAdmin() {
         var aluno = alunoCompleto().build();
         var list = listaComAluno(aluno);
         var existente = ListEntry.builder().user(aluno).dailyList(list)
@@ -388,8 +388,8 @@ class ListUseCaseImplTest {
         assertThat(entry.isAddedByAdmin()).isFalse();
     }
 
-    @Test
-    void entradaNovaPeloProprioAlunoNaoEMarcadaComoDoAdmin() {
+    // Caso do teste marcaDeIncluidoPeloAdmin().
+    private void entradaNovaPeloProprioAlunoNaoEMarcadaComoDoAdmin() {
         var aluno = alunoCompleto().build();
         var list = listaComAluno(aluno);
 
@@ -408,5 +408,45 @@ class ListUseCaseImplTest {
         useCaseAt(LocalTime.of(15, 59)).add(aluno, id, TripType.ROUND_TRIP);
 
         verify(sendToUserUseCase).execute(eq(aluno), eq("Inscrição confirmada"), anyString());
+    }
+
+    @Test
+    void listaReabertaPeloAdmin() throws Exception {
+        listaReabertaPeloAdminAceitaAlunoDepoisDoHorario();
+        novoCaso();
+        listaReabertaPeloAdminDeixaSairDepoisDoHorario();
+        novoCaso();
+        listaFechadaPeloAdminContinuaBarrandoMesmoAntesDoHorario();
+        novoCaso();
+        listaReabertaDeOutroDiaContinuaBarrando();
+    }
+
+    @Test
+    void travaDePerfilIncompleto() throws Exception {
+        perfilCompletoEntraNaLista();
+        novoCaso();
+        perfilSemTelefoneNaoEntra();
+        novoCaso();
+        perfilSemEnderecoCompletoNaoEntra();
+        novoCaso();
+        perfilSemInstituicaoNaoEntra();
+        novoCaso();
+        oErroDizQuaisCamposFaltam();
+        novoCaso();
+        nascimentoECursoVaziosNaoImpedem();
+        novoCaso();
+        adminNaoPassaPelaTravaDePerfil();
+    }
+
+    @Test
+    void marcaDeIncluidoPeloAdmin() throws Exception {
+        reentrarPorContaPropriaLimpaAMarcaDeAdicionadoPeloAdmin();
+        novoCaso();
+        entradaNovaPeloProprioAlunoNaoEMarcadaComoDoAdmin();
+    }
+
+    /** Volta ao estado de um teste novo: o caso seguinte não herda mocks nem estado. */
+    private void novoCaso() throws Exception {
+        org.mockito.Mockito.reset(dailyListRepository, listEntryRepository, userRepository, sendToUserUseCase, routeMemberRepository);
     }
 }

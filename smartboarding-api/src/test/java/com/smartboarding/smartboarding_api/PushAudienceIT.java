@@ -95,8 +95,8 @@ class PushAudienceIT {
         return tokens.getValue();
     }
 
-    @Test
-    void pushDeRotaNaoAlcancaOutraRota() {
+    // Caso do teste cadaAvisoChegaSoAQuemDeve().
+    private void pushDeRotaNaoAlcancaOutraRota() {
         publishNotificationUseCase.publish("Atraso na rota", "Saída às 7h10", ROTA, 6, null);
 
         assertThat(tokensDoPush("Atraso na rota"))
@@ -105,8 +105,8 @@ class PushAudienceIT {
     }
 
     /** RF14 / Tabela 4.12: o envio geral chega a todos, de qualquer rota (RN20). */
-    @Test
-    void avisoGeralChegaATodasAsRotas() {
+    // Caso do teste cadaAvisoChegaSoAQuemDeve().
+    private void avisoGeralChegaATodasAsRotas() {
         publishNotificationUseCase.publish("Feriado", "Sem transporte amanhã", null, 24, null);
 
         assertThat(tokensDoPush("Feriado")).contains("t-inscrito", "t-membro", "t-outra-rota");
@@ -114,8 +114,8 @@ class PushAudienceIT {
                 .extracting(n -> n.getTitle()).contains("Feriado");
     }
 
-    @Test
-    void acaoDoTrajetoVaiSoParaInscritos() {
+    // Caso do teste cadaAvisoChegaSoAQuemDeve().
+    private void acaoDoTrajetoVaiSoParaInscritos() {
         DailyList lista = dailyListRepository.findById(LISTA_DO_DIA).orElseThrow();
 
         publishNotificationUseCase.publishForList("Trajeto iniciado", "O ônibus saiu", lista, 6);
@@ -132,8 +132,8 @@ class PushAudienceIT {
     }
 
     /** Mesmo celular, outra conta: o token muda de dono em vez de dar 500 na UNIQUE. */
-    @Test
-    void tokenDeOutraContaPassaParaAContaAtualNoBanco() {
+    // Caso do teste cadaAvisoChegaSoAQuemDeve().
+    private void tokenDeOutraContaPassaParaAContaAtualNoBanco() {
         token(MEMBRO, "t-compartilhado");
 
         registerDeviceToken.execute(UUID.fromString(INSCRITO), "t-compartilhado", "android");
@@ -141,8 +141,8 @@ class PushAudienceIT {
         assertThat(donoDoToken("t-compartilhado")).isEqualTo(INSCRITO);
     }
 
-    @Test
-    void logoutDeUmAparelhoMantemOsOutrosEInvalidosSaem() {
+    // Caso do teste cadaAvisoChegaSoAQuemDeve().
+    private void logoutDeUmAparelhoMantemOsOutrosEInvalidosSaem() {
         token(MEMBRO, "t-celular");
         token(MEMBRO, "t-tablet");
         token(MEMBRO, "t-velho");
@@ -157,8 +157,8 @@ class PushAudienceIT {
 
     // A limpeza de tokens inválidos é manutenção: se ela falhar, o aviso
     // gravado na mesma chamada não pode ser desfeito (transação própria).
-    @Test
-    void falhaAoLimparTokenInvalidoNaoDesfazOAviso() {
+    // Caso do teste cadaAvisoChegaSoAQuemDeve().
+    private void falhaAoLimparTokenInvalidoNaoDesfazOAviso() {
         org.mockito.Mockito.when(fcmPort.sendToTokens(org.mockito.ArgumentMatchers.anyList(),
                 eq("Aviso com limpeza"), org.mockito.ArgumentMatchers.anyString())).thenReturn(List.of("t-membro"));
         org.mockito.Mockito.doThrow(new org.springframework.dao.DataIntegrityViolationException("falha simulada"))
@@ -169,5 +169,26 @@ class PushAudienceIT {
         Integer noMural = jdbc.queryForObject(
                 "SELECT count(*) FROM notifications WHERE title = 'Aviso com limpeza'", Integer.class);
         assertThat(noMural).isEqualTo(1);
+    }
+
+    @Test
+    void cadaAvisoChegaSoAQuemDeve() throws Exception {
+        pushDeRotaNaoAlcancaOutraRota();
+        novoCaso();
+        avisoGeralChegaATodasAsRotas();
+        novoCaso();
+        acaoDoTrajetoVaiSoParaInscritos();
+        novoCaso();
+        tokenDeOutraContaPassaParaAContaAtualNoBanco();
+        novoCaso();
+        logoutDeUmAparelhoMantemOsOutrosEInvalidosSaem();
+        novoCaso();
+        falhaAoLimparTokenInvalidoNaoDesfazOAviso();
+    }
+
+    /** Volta ao estado de um teste novo: o caso seguinte não herda mocks nem estado. */
+    private void novoCaso() throws Exception {
+        org.mockito.Mockito.reset(fcmPort, deviceTokenJpa);
+        cenario();
     }
 }

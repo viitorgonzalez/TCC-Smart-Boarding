@@ -47,8 +47,8 @@ class NotificationUseCaseImplTest {
                 notificationRepository, userRepository, routeMemberRepository, clock);
     }
 
-    @Test
-    void publicarComDuracaoDefineAExpiracao() {
+    // Caso do teste publicacaoDoAviso().
+    private void publicarComDuracaoDefineAExpiracao() {
         when(notificationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(deviceTokenRepository.findAllTokens()).thenReturn(List.of("tok"));
 
@@ -59,8 +59,8 @@ class NotificationUseCaseImplTest {
         assertThat(captor.getValue().getExpiresAt()).isEqualTo(NOW.plusHours(6));
     }
 
-    @Test
-    void publicarSemDuracaoNaoExpira() {
+    // Caso do teste publicacaoDoAviso().
+    private void publicarSemDuracaoNaoExpira() {
         when(notificationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(deviceTokenRepository.findAllTokens()).thenReturn(List.of());
 
@@ -71,8 +71,8 @@ class NotificationUseCaseImplTest {
         assertThat(captor.getValue().getExpiresAt()).isNull();
     }
 
-    @Test
-    void falhaNoPushNaoDesfazOAvisoGravado() {
+    // Caso do teste publicacaoDoAviso().
+    private void falhaNoPushNaoDesfazOAvisoGravado() {
         when(notificationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(deviceTokenRepository.findAllTokens()).thenReturn(List.of("tok"));
         doThrow(new RuntimeException("FCM fora do ar"))
@@ -131,8 +131,8 @@ class NotificationUseCaseImplTest {
         verify(notificationRepository, never()).findVisible(any(), any());
     }
 
-    @Test
-    void pushDirigidoUsaSoOsTokensDaquelesUsuario() {
+    // Caso do teste destinatariosDoPush().
+    private void pushDirigidoUsaSoOsTokensDaquelesUsuario() {
         UUID userId = UUID.randomUUID();
         when(deviceTokenRepository.findByUserId(userId)).thenReturn(List.of(
                 com.smartboarding.smartboarding_api.domain.notification.entity.DeviceToken.builder()
@@ -146,8 +146,8 @@ class NotificationUseCaseImplTest {
                 "Advertência", "Você entrou fora do horário");
     }
 
-    @Test
-    void usuarioSemDispositivoNaoChamaOFcm() {
+    // Caso do teste destinatariosDoPush().
+    private void usuarioSemDispositivoNaoChamaOFcm() {
         UUID userId = UUID.randomUUID();
         when(deviceTokenRepository.findByUserId(userId)).thenReturn(List.of());
 
@@ -156,15 +156,15 @@ class NotificationUseCaseImplTest {
         verify(fcmPort, never()).sendToTokens(anyList(), anyString(), anyString());
     }
 
-    @Test
-    void deleteAllVazioNaoChamaORepositorio() {
+    // Caso do teste remocaoDeAvisos().
+    private void deleteAllVazioNaoChamaORepositorio() {
         useCase().deleteAll(List.of());
 
         verify(notificationRepository, never()).deleteAllById(any());
     }
 
-    @Test
-    void deleteAllRepassaOsIds() {
+    // Caso do teste remocaoDeAvisos().
+    private void deleteAllRepassaOsIds() {
         var ids = List.of(UUID.randomUUID(), UUID.randomUUID());
 
         useCase().deleteAll(ids);
@@ -210,8 +210,8 @@ class NotificationUseCaseImplTest {
     }
 
     // Tabela 4.12 (UC09): o aviso de uma rota "não chega aos alunos das demais rotas".
-    @Test
-    void avisoDeRotaVaiSoParaMembrosDaRota() {
+    // Caso do teste destinatariosDoPush().
+    private void avisoDeRotaVaiSoParaMembrosDaRota() {
         UUID rota = UUID.randomUUID();
         when(notificationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(deviceTokenRepository.findTokensOfRouteMembers(rota)).thenReturn(List.of("membro"));
@@ -224,8 +224,8 @@ class NotificationUseCaseImplTest {
 
     // UC do trajeto: "os alunos inscritos recebem uma notificação a cada ação". O aviso
     // continua gravado para a rota inteira (mural).
-    @Test
-    void acaoDoTrajetoVaiSoParaInscritos() {
+    // Caso do teste destinatariosDoPush().
+    private void acaoDoTrajetoVaiSoParaInscritos() {
         UUID rota = UUID.randomUUID();
         UUID listaId = UUID.randomUUID();
         var lista = com.smartboarding.smartboarding_api.domain.list.entity.DailyList.builder()
@@ -244,8 +244,8 @@ class NotificationUseCaseImplTest {
         verify(deviceTokenRepository, never()).findAllTokens();
     }
 
-    @Test
-    void semAparelhoNaoChamaFcm() {
+    // Caso do teste destinatariosDoPush().
+    private void semAparelhoNaoChamaFcm() {
         UUID rota = UUID.randomUUID();
         when(notificationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(deviceTokenRepository.findTokensOfRouteMembers(rota)).thenReturn(List.of());
@@ -256,8 +256,8 @@ class NotificationUseCaseImplTest {
         verify(fcmPort, never()).sendToTokens(anyList(), anyString(), anyString());
     }
 
-    @Test
-    void tokensInvalidosSaoApagados() {
+    // Caso do teste limpezaDeTokensInvalidos().
+    private void tokensInvalidosSaoApagados() {
         UUID rota = UUID.randomUUID();
         when(notificationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(deviceTokenRepository.findTokensOfRouteMembers(rota)).thenReturn(List.of("t1", "t2"));
@@ -268,8 +268,8 @@ class NotificationUseCaseImplTest {
         verify(deviceTokenRepository).deleteByTokenIn(List.of("t2"));
     }
 
-    @Test
-    void semTokenInvalidoNaoApagaNada() {
+    // Caso do teste limpezaDeTokensInvalidos().
+    private void semTokenInvalidoNaoApagaNada() {
         UUID usuario = UUID.randomUUID();
         when(deviceTokenRepository.findByUserId(usuario)).thenReturn(List.of(
                 com.smartboarding.smartboarding_api.domain.notification.entity.DeviceToken.builder().token("t1").build()));
@@ -280,8 +280,8 @@ class NotificationUseCaseImplTest {
         verify(deviceTokenRepository, never()).deleteByTokenIn(anyList());
     }
 
-    @Test
-    void falhaNaLimpezaDeTokensNaoChegaAQuemEnviou() {
+    // Caso do teste limpezaDeTokensInvalidos().
+    private void falhaNaLimpezaDeTokensNaoChegaAQuemEnviou() {
         UUID usuario = UUID.randomUUID();
         when(deviceTokenRepository.findByUserId(usuario)).thenReturn(List.of(
                 com.smartboarding.smartboarding_api.domain.notification.entity.DeviceToken.builder().token("t1").build()));
@@ -290,5 +290,48 @@ class NotificationUseCaseImplTest {
 
         org.assertj.core.api.Assertions.assertThatCode(() -> useCase().execute(usuario, "Oi", "Msg"))
                 .doesNotThrowAnyException();
+    }
+
+    @Test
+    void publicacaoDoAviso() throws Exception {
+        publicarComDuracaoDefineAExpiracao();
+        novoCaso();
+        publicarSemDuracaoNaoExpira();
+        novoCaso();
+        falhaNoPushNaoDesfazOAvisoGravado();
+    }
+
+    @Test
+    void destinatariosDoPush() throws Exception {
+        avisoDeRotaVaiSoParaMembrosDaRota();
+        novoCaso();
+        acaoDoTrajetoVaiSoParaInscritos();
+        novoCaso();
+        semAparelhoNaoChamaFcm();
+        novoCaso();
+        pushDirigidoUsaSoOsTokensDaquelesUsuario();
+        novoCaso();
+        usuarioSemDispositivoNaoChamaOFcm();
+    }
+
+    @Test
+    void limpezaDeTokensInvalidos() throws Exception {
+        tokensInvalidosSaoApagados();
+        novoCaso();
+        semTokenInvalidoNaoApagaNada();
+        novoCaso();
+        falhaNaLimpezaDeTokensNaoChegaAQuemEnviou();
+    }
+
+    @Test
+    void remocaoDeAvisos() throws Exception {
+        deleteAllVazioNaoChamaORepositorio();
+        novoCaso();
+        deleteAllRepassaOsIds();
+    }
+
+    /** Volta ao estado de um teste novo: o caso seguinte não herda mocks nem estado. */
+    private void novoCaso() throws Exception {
+        org.mockito.Mockito.reset(fcmPort, deviceTokenRepository, notificationRepository, userRepository, routeMemberRepository);
     }
 }

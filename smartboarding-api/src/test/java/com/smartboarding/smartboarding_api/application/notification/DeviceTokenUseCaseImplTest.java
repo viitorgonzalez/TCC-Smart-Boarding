@@ -45,8 +45,8 @@ class DeviceTokenUseCaseImplTest {
         when(deviceTokenRepository.findByToken(any())).thenReturn(Optional.empty());
     }
 
-    @Test
-    void tokenNovoEGravadoComOUsuarioEAPlataforma() {
+    // Caso do teste registroDoAparelho().
+    private void tokenNovoEGravadoComOUsuarioEAPlataforma() {
         useCase.execute(USER, TOKEN, "android");
 
         ArgumentCaptor<DeviceToken> captor = ArgumentCaptor.forClass(DeviceToken.class);
@@ -56,8 +56,8 @@ class DeviceTokenUseCaseImplTest {
         assertThat(captor.getValue().getUser()).isSameAs(user);
     }
 
-    @Test
-    void tokenJaRegistradoNaoDuplica() {
+    // Caso do teste registroDoAparelho().
+    private void tokenJaRegistradoNaoDuplica() {
         DeviceToken existing = DeviceToken.builder().user(user).token(TOKEN).platform("ios").build();
         when(deviceTokenRepository.findByToken(TOKEN)).thenReturn(Optional.of(existing));
 
@@ -66,8 +66,8 @@ class DeviceTokenUseCaseImplTest {
         verify(deviceTokenRepository).save(existing);
     }
 
-    @Test
-    void usuarioInexistenteNaoGravaToken() {
+    // Caso do teste registroDoAparelho().
+    private void usuarioInexistenteNaoGravaToken() {
         UUID desconhecido = UUID.randomUUID();
         when(userRepository.findById(desconhecido)).thenReturn(Optional.empty());
 
@@ -78,8 +78,8 @@ class DeviceTokenUseCaseImplTest {
         verify(deviceTokenRepository, never()).save(any());
     }
 
-    @Test
-    void logoutRemoveTodosOsTokensDoUsuario() {
+    // Caso do teste logoutRemoveTokens().
+    private void logoutRemoveTodosOsTokensDoUsuario() {
         useCase.execute(USER);
 
         verify(deviceTokenRepository).deleteByUserId(USER);
@@ -87,8 +87,8 @@ class DeviceTokenUseCaseImplTest {
 
     // Aparelho compartilhado: a conta B entra num celular cujo token ainda está
     // com a conta A (logout de A falhou ou não aconteceu). Hoje dava 500 (UNIQUE).
-    @Test
-    void tokenDeOutraContaPassaParaAContaAtual() {
+    // Caso do teste registroDoAparelho().
+    private void tokenDeOutraContaPassaParaAContaAtual() {
         User outra = User.builder().id(UUID.randomUUID()).build();
         DeviceToken daOutra = DeviceToken.builder().user(outra).token(TOKEN).platform("android").build();
         when(deviceTokenRepository.findByToken(TOKEN)).thenReturn(Optional.of(daOutra));
@@ -101,11 +101,35 @@ class DeviceTokenUseCaseImplTest {
         assertThat(captor.getValue().getUser()).isSameAs(user);
     }
 
-    @Test
-    void logoutComTokenRemoveSoEsteAparelho() {
+    // Caso do teste logoutRemoveTokens().
+    private void logoutComTokenRemoveSoEsteAparelho() {
         useCase.execute(USER, TOKEN);
 
         verify(deviceTokenRepository).deleteByUserIdAndToken(USER, TOKEN);
         verify(deviceTokenRepository, never()).deleteByUserId(any());
+    }
+
+    @Test
+    void registroDoAparelho() throws Exception {
+        tokenNovoEGravadoComOUsuarioEAPlataforma();
+        novoCaso();
+        tokenJaRegistradoNaoDuplica();
+        novoCaso();
+        usuarioInexistenteNaoGravaToken();
+        novoCaso();
+        tokenDeOutraContaPassaParaAContaAtual();
+    }
+
+    @Test
+    void logoutRemoveTokens() throws Exception {
+        logoutRemoveTodosOsTokensDoUsuario();
+        novoCaso();
+        logoutComTokenRemoveSoEsteAparelho();
+    }
+
+    /** Volta ao estado de um teste novo: o caso seguinte não herda mocks nem estado. */
+    private void novoCaso() throws Exception {
+        org.mockito.Mockito.reset(deviceTokenRepository, userRepository);
+        setUp();
     }
 }

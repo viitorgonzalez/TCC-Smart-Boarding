@@ -58,8 +58,8 @@ class SchedulerUseCaseImplTest {
         when(routeRepository.findAllByIsActiveTrue()).thenReturn(List.of(route));
     }
 
-    @Test
-    void naoAbreAntesDoHorarioDaRota() {
+    // Caso do teste aberturaAutomatica().
+    private void naoAbreAntesDoHorarioDaRota() {
         routeOpeningAt(LocalTime.of(5, 30));
 
         schedulerAt(FRIDAY, LocalTime.of(5, 0)).open();
@@ -67,8 +67,8 @@ class SchedulerUseCaseImplTest {
         verify(dailyListRepository, never()).save(any());
     }
 
-    @Test
-    void abreQuandoChegaOHorarioDaRota() {
+    // Caso do teste aberturaAutomatica().
+    private void abreQuandoChegaOHorarioDaRota() {
         routeOpeningAt(LocalTime.of(5, 30));
         when(dailyListRepository.existsByRouteIdAndDate(ROUTE_ID, FRIDAY)).thenReturn(false);
 
@@ -77,8 +77,8 @@ class SchedulerUseCaseImplTest {
         verify(dailyListRepository).save(any(DailyList.class));
     }
 
-    @Test
-    void abrirALitaAvisaARota() {
+    // Caso do teste aberturaAutomatica().
+    private void abrirALitaAvisaARota() {
         routeOpeningAt(LocalTime.of(5, 30));
         when(dailyListRepository.existsByRouteIdAndDate(ROUTE_ID, FRIDAY)).thenReturn(false);
 
@@ -88,8 +88,8 @@ class SchedulerUseCaseImplTest {
                 eq("Lista de hoje aberta"), anyString(), eq(ROUTE_ID), anyInt(), isNull());
     }
 
-    @Test
-    void naoDuplicaListaJaCriadaNaVarreduraAnterior() {
+    // Caso do teste aberturaAutomatica().
+    private void naoDuplicaListaJaCriadaNaVarreduraAnterior() {
         routeOpeningAt(LocalTime.of(5, 30));
         when(dailyListRepository.existsByRouteIdAndDate(ROUTE_ID, FRIDAY)).thenReturn(true);
 
@@ -98,8 +98,8 @@ class SchedulerUseCaseImplTest {
         verify(dailyListRepository, never()).save(any());
     }
 
-    @Test
-    void naoFechaListaQueOAdminReabriuNaMao() {
+    // Caso do teste fechamentoAutomatico().
+    private void naoFechaListaQueOAdminReabriuNaMao() {
         Route route = Route.builder()
                 .id(ROUTE_ID)
                 .name("Rota Universitária de Formiga")
@@ -141,8 +141,8 @@ class SchedulerUseCaseImplTest {
 
     // Par do naoFechaListaQueOAdminReabriuNaMao: sem a ação do admin, a lista
     // de hoje fecha exatamente no closeTime da rota (RN2), e não antes.
-    @Test
-    void fechaListaDeHojeNoHorarioDaRota() {
+    // Caso do teste fechamentoAutomatico().
+    private void fechaListaDeHojeNoHorarioDaRota() {
         DailyList lista = listaNormalDeSexta();
 
         schedulerAt(FRIDAY, LocalTime.of(16, 0)).close();
@@ -151,8 +151,8 @@ class SchedulerUseCaseImplTest {
         org.assertj.core.api.Assertions.assertThat(lista.getStatus()).isEqualTo(ListStatus.CLOSED);
     }
 
-    @Test
-    void naoFechaListaDeHojeAntesDoHorario() {
+    // Caso do teste fechamentoAutomatico().
+    private void naoFechaListaDeHojeAntesDoHorario() {
         listaNormalDeSexta();
 
         schedulerAt(FRIDAY, LocalTime.of(15, 59)).close();
@@ -160,8 +160,8 @@ class SchedulerUseCaseImplTest {
         verify(dailyListRepository, never()).save(any());
     }
 
-    @Test
-    void fechaListaDeDiaPassadoMesmoComOverride() {
+    // Caso do teste fechamentoAutomatico().
+    private void fechaListaDeDiaPassadoMesmoComOverride() {
         Route route = Route.builder()
                 .id(ROUTE_ID)
                 .name("Rota Universitária de Formiga")
@@ -183,8 +183,8 @@ class SchedulerUseCaseImplTest {
         verify(dailyListRepository).save(any(DailyList.class));
     }
 
-    @Test
-    void fechamentoPeloSchedulerDepoisDeReaberturaRecalcula() {
+    // Caso do teste fechamentoAutomatico().
+    private void fechamentoPeloSchedulerDepoisDeReaberturaRecalcula() {
         Route route = Route.builder().id(ROUTE_ID).name("Rota Universitária de Formiga")
                 .openTime(LocalTime.of(5, 30)).closeTime(LocalTime.of(16, 0)).isActive(true).build();
         DailyList reaberta = DailyList.builder().id(UUID.randomUUID()).route(route)
@@ -196,8 +196,8 @@ class SchedulerUseCaseImplTest {
         verify(generateReportUseCase).execute(reaberta);
     }
 
-    @Test
-    void listaReabertaNaSextaFechaNoSabadoAMeiaNoiteERecalcula() {
+    // Caso do teste fechamentoAutomatico().
+    private void listaReabertaNaSextaFechaNoSabadoAMeiaNoiteERecalcula() {
         Route route = Route.builder().id(ROUTE_ID).name("Rota Universitária de Formiga")
                 .openTime(LocalTime.of(5, 30)).closeTime(LocalTime.of(16, 0)).isActive(true).build();
         DailyList reabertaNaSexta = DailyList.builder().id(UUID.randomUUID()).route(route)
@@ -210,8 +210,8 @@ class SchedulerUseCaseImplTest {
         verify(generateReportUseCase).execute(reabertaNaSexta);
     }
 
-    @Test
-    void naoAbreNoFimDeSemana() {
+    // Caso do teste aberturaAutomatica().
+    private void naoAbreNoFimDeSemana() {
         routeOpeningAt(LocalTime.of(5, 30));
 
         schedulerAt(SATURDAY, LocalTime.of(9, 0)).open();
@@ -221,8 +221,8 @@ class SchedulerUseCaseImplTest {
     }
 
     // RF13: o fechamento avisa a rota (mural + push aos membros) e cada inscrito.
-    @Test
-    void listaFechadaAvisaRotaEInscritos() {
+    // Caso do teste fechamentoAutomatico().
+    private void listaFechadaAvisaRotaEInscritos() {
         DailyList lista = listaNormalDeSexta();
         UUID aluno = UUID.randomUUID();
         when(listEntryRepository.findAllByDailyListIdAndIsActiveTrue(lista.getId())).thenReturn(List.of(
@@ -234,5 +234,40 @@ class SchedulerUseCaseImplTest {
 
         verify(publishNotificationUseCase).publish(eq("Lista de hoje fechada"), anyString(), eq(ROUTE_ID), anyInt(), isNull());
         verify(sendToUserUseCase).execute(eq(aluno), eq("Lista fechada"), anyString());
+    }
+
+    @Test
+    void aberturaAutomatica() throws Exception {
+        naoAbreAntesDoHorarioDaRota();
+        novoCaso();
+        abreQuandoChegaOHorarioDaRota();
+        novoCaso();
+        abrirALitaAvisaARota();
+        novoCaso();
+        naoDuplicaListaJaCriadaNaVarreduraAnterior();
+        novoCaso();
+        naoAbreNoFimDeSemana();
+    }
+
+    @Test
+    void fechamentoAutomatico() throws Exception {
+        fechaListaDeHojeNoHorarioDaRota();
+        novoCaso();
+        naoFechaListaDeHojeAntesDoHorario();
+        novoCaso();
+        naoFechaListaQueOAdminReabriuNaMao();
+        novoCaso();
+        fechaListaDeDiaPassadoMesmoComOverride();
+        novoCaso();
+        fechamentoPeloSchedulerDepoisDeReaberturaRecalcula();
+        novoCaso();
+        listaReabertaNaSextaFechaNoSabadoAMeiaNoiteERecalcula();
+        novoCaso();
+        listaFechadaAvisaRotaEInscritos();
+    }
+
+    /** Volta ao estado de um teste novo: o caso seguinte não herda mocks nem estado. */
+    private void novoCaso() throws Exception {
+        org.mockito.Mockito.reset(routeRepository, dailyListRepository, generateReportUseCase, listEntryRepository, sendToUserUseCase, publishNotificationUseCase);
     }
 }

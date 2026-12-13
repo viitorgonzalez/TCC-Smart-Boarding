@@ -83,16 +83,16 @@ class DeviceControllerTest extends WebMvcTestSupport {
                 .andExpect(status().isUnauthorized());
     }
 
-    @Test
-    void logoutRemoveOsTokensDoProprioUsuario() throws Exception {
+    // Caso do teste logoutRemoveTokens().
+    private void logoutRemoveOsTokensDoProprioUsuario() throws Exception {
         mvc.perform(delete("/api/devices/token").with(student()))
                 .andExpect(status().isOk());
 
         verify(removeDeviceTokenUseCase).execute(STUDENT_ID);
     }
 
-    @Test
-    void logoutComTokenRemoveSoEsteAparelho() throws Exception {
+    // Caso do teste logoutRemoveTokens().
+    private void logoutComTokenRemoveSoEsteAparelho() throws Exception {
         mvc.perform(delete("/api/devices/token").with(student())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -101,5 +101,18 @@ class DeviceControllerTest extends WebMvcTestSupport {
 
         verify(removeDeviceTokenUseCase).execute(STUDENT_ID, "fcm-token-abc");
         verify(removeDeviceTokenUseCase, org.mockito.Mockito.never()).execute(STUDENT_ID);
+    }
+
+    @Test
+    void logoutRemoveTokens() throws Exception {
+        logoutRemoveOsTokensDoProprioUsuario();
+        novoCaso();
+        logoutComTokenRemoveSoEsteAparelho();
+    }
+
+    /** Volta ao estado de um teste novo: o caso seguinte não herda mocks nem estado. */
+    private void novoCaso() throws Exception {
+        org.mockito.Mockito.reset(registerDeviceTokenUseCase, removeDeviceTokenUseCase, userRepository);
+        setUp();
     }
 }

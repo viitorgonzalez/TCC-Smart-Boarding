@@ -30,19 +30,31 @@ class ProductionMigrationsIT {
     @Autowired
     JdbcTemplate jdbc;
 
-    @Test
-    void semOSeedOBancoNasceVazioESemAdmin() {
+    // Caso do teste bancoDeProducaoNasceSoComOSchema().
+    private void semOSeedOBancoNasceVazioESemAdmin() {
         assertThat(userRepository.findAll()).isEmpty();
         assertThat(userRepository.countAdmins()).isZero();
     }
 
     /** Nenhum script de db/seed (V2 com as contas, V8 com os hashes do pepper de dev). */
-    @Test
-    void producaoNaoAplicaNenhumScriptDoSeed() {
+    // Caso do teste bancoDeProducaoNasceSoComOSchema().
+    private void producaoNaoAplicaNenhumScriptDoSeed() {
         List<String> scripts = jdbc.queryForList(
                 "select script from flyway_schema_history where success", String.class);
 
         assertThat(scripts).isNotEmpty();
         assertThat(scripts).noneMatch(s -> s.contains("seed"));
+    }
+
+    @Test
+    void bancoDeProducaoNasceSoComOSchema() throws Exception {
+        semOSeedOBancoNasceVazioESemAdmin();
+        novoCaso();
+        producaoNaoAplicaNenhumScriptDoSeed();
+    }
+
+    /** Volta ao estado de um teste novo: o caso seguinte não herda mocks nem estado. */
+    private void novoCaso() throws Exception {
+
     }
 }

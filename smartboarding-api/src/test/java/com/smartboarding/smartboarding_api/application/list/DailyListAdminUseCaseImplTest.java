@@ -82,8 +82,8 @@ class DailyListAdminUseCaseImplTest {
         assertThat(useCase.findByDate(HOJE)).isEqualTo(listas);
     }
 
-    @Test
-    void criarListaNasceAberta() {
+    // Caso do teste criacaoDaListaPeloAdmin().
+    private void criarListaNasceAberta() {
         DailyList created = useCase.create(ROUTE, HOJE, null);
 
         assertThat(created.getStatus()).isEqualTo(ListStatus.OPEN);
@@ -91,8 +91,8 @@ class DailyListAdminUseCaseImplTest {
         assertThat(created.getDate()).isEqualTo(HOJE);
     }
 
-    @Test
-    void criarListaDeHojeDepoisDoHorarioExigeMotivo() {
+    // Caso do teste criacaoDaListaPeloAdmin().
+    private void criarListaDeHojeDepoisDoHorarioExigeMotivo() {
         route.setCloseTime(java.time.LocalTime.of(14, 0));
 
         for (String semMotivo : new String[] {null, "   "}) {
@@ -104,8 +104,8 @@ class DailyListAdminUseCaseImplTest {
         verify(publishNotificationUseCase, never()).publish(any(), any(), any(), any(), any());
     }
 
-    @Test
-    void criarListaDeHojeDepoisDoHorarioMarcaOverrideEAvisa() {
+    // Caso do teste criacaoDaListaPeloAdmin().
+    private void criarListaDeHojeDepoisDoHorarioMarcaOverrideEAvisa() {
         route.setCloseTime(java.time.LocalTime.of(14, 0));
 
         DailyList created = useCase.create(ROUTE, HOJE, " Ônibus extra ");
@@ -116,16 +116,16 @@ class DailyListAdminUseCaseImplTest {
                 eq("Ônibus extra"), eq(ROUTE), eq(24), eq(null));
     }
 
-    @Test
-    void criarListaDeHojeAntesDoHorarioContinuaComoAntes() {
+    // Caso do teste criacaoDaListaPeloAdmin().
+    private void criarListaDeHojeAntesDoHorarioContinuaComoAntes() {
         DailyList created = useCase.create(ROUTE, HOJE, null);
 
         assertThat(created.isManualOverride()).isFalse();
         verify(publishNotificationUseCase, never()).publish(any(), any(), any(), any(), any());
     }
 
-    @Test
-    void criarListaDeOutroDiaNaoPedeMotivo() {
+    // Caso do teste criacaoDaListaPeloAdmin().
+    private void criarListaDeOutroDiaNaoPedeMotivo() {
         route.setCloseTime(java.time.LocalTime.of(14, 0));
 
         DailyList created = useCase.create(ROUTE, HOJE.plusDays(1), null);
@@ -134,8 +134,8 @@ class DailyListAdminUseCaseImplTest {
         verify(publishNotificationUseCase, never()).publish(any(), any(), any(), any(), any());
     }
 
-    @Test
-    void criarEmRotaInexistenteEstoura() {
+    // Caso do teste criacaoDaListaPeloAdmin().
+    private void criarEmRotaInexistenteEstoura() {
         UUID desconhecida = UUID.randomUUID();
         when(routeRepository.findById(desconhecida)).thenReturn(Optional.empty());
 
@@ -143,8 +143,8 @@ class DailyListAdminUseCaseImplTest {
                 .isInstanceOf(NotFoundException.class);
     }
 
-    @Test
-    void segundaListaDaMesmaRotaNoMesmoDiaEBloqueada() {
+    // Caso do teste criacaoDaListaPeloAdmin().
+    private void segundaListaDaMesmaRotaNoMesmoDiaEBloqueada() {
         when(dailyListRepository.existsByRouteIdAndDate(ROUTE, HOJE)).thenReturn(true);
 
         assertThatThrownBy(() -> useCase.create(ROUTE, HOJE, null))
@@ -234,8 +234,8 @@ class DailyListAdminUseCaseImplTest {
                 .isInstanceOf(NotFoundException.class);
     }
 
-    @Test
-    void apagarListaRemoveOsInscritosJunto() {
+    // Caso do teste remocaoDaLista().
+    private void apagarListaRemoveOsInscritosJunto() {
         DailyList list = lista(ListStatus.OPEN);
 
         useCase.delete(list.getId());
@@ -244,8 +244,8 @@ class DailyListAdminUseCaseImplTest {
         verify(dailyListRepository).deleteById(list.getId());
     }
 
-    @Test
-    void listaComRelatorioNaoPodeSerApagada() {
+    // Caso do teste remocaoDaLista().
+    private void listaComRelatorioNaoPodeSerApagada() {
         DailyList list = lista(ListStatus.CLOSED);
         when(reportRepository.findByDailyListId(list.getId()))
                 .thenReturn(Optional.of(Report.builder().build()));
@@ -258,11 +258,43 @@ class DailyListAdminUseCaseImplTest {
         verify(dailyListRepository, never()).deleteById(any());
     }
 
-    @Test
-    void apagarListaInexistenteEstoura() {
+    // Caso do teste remocaoDaLista().
+    private void apagarListaInexistenteEstoura() {
         UUID id = UUID.randomUUID();
         when(dailyListRepository.findById(id)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> useCase.delete(id)).isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void criacaoDaListaPeloAdmin() throws Exception {
+        criarListaNasceAberta();
+        novoCaso();
+        criarListaDeHojeDepoisDoHorarioExigeMotivo();
+        novoCaso();
+        criarListaDeHojeDepoisDoHorarioMarcaOverrideEAvisa();
+        novoCaso();
+        criarListaDeHojeAntesDoHorarioContinuaComoAntes();
+        novoCaso();
+        criarListaDeOutroDiaNaoPedeMotivo();
+        novoCaso();
+        criarEmRotaInexistenteEstoura();
+        novoCaso();
+        segundaListaDaMesmaRotaNoMesmoDiaEBloqueada();
+    }
+
+    @Test
+    void remocaoDaLista() throws Exception {
+        apagarListaRemoveOsInscritosJunto();
+        novoCaso();
+        listaComRelatorioNaoPodeSerApagada();
+        novoCaso();
+        apagarListaInexistenteEstoura();
+    }
+
+    /** Volta ao estado de um teste novo: o caso seguinte não herda mocks nem estado. */
+    private void novoCaso() throws Exception {
+        org.mockito.Mockito.reset(dailyListRepository, listEntryRepository, reportRepository, routeRepository, publishNotificationUseCase, generateReportUseCase);
+        setUp();
     }
 }

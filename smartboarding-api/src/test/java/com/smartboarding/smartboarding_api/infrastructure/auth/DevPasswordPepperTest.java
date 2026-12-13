@@ -31,39 +31,39 @@ class DevPasswordPepperTest {
                 .doesNotThrowAnyException();
     }
 
-    @Test
-    void recusaComProd() {
+    // Caso do teste pepperDeDevSoForaDeProducao().
+    private void recusaComProd() {
         assertThatThrownBy(() -> DevPasswordPepper.assertAllowed(DEV, new String[]{"prod"}))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("local, dev ou test");
     }
 
-    @Test
-    void recusaComOutroPerfil() {
+    // Caso do teste pepperDeDevSoForaDeProducao().
+    private void recusaComOutroPerfil() {
         assertThatThrownBy(() -> DevPasswordPepper.assertAllowed(DEV, new String[]{"staging"}))
                 .isInstanceOf(IllegalStateException.class);
     }
 
-    @Test
-    void recusaSemPerfil() {
+    // Caso do teste pepperDeDevSoForaDeProducao().
+    private void recusaSemPerfil() {
         assertThatThrownBy(() -> DevPasswordPepper.assertAllowed(DEV, new String[]{}))
                 .isInstanceOf(IllegalStateException.class);
     }
 
-    @Test
-    void recusaComProdMesmoJuntoDeDev() {
+    // Caso do teste pepperDeDevSoForaDeProducao().
+    private void recusaComProdMesmoJuntoDeDev() {
         assertThatThrownBy(() -> DevPasswordPepper.assertAllowed(DEV, new String[]{"prod", "dev"}))
                 .isInstanceOf(IllegalStateException.class);
     }
 
-    @Test
-    void pepperRealSobeEmProd() {
+    // Caso do teste pepperDeDevSoForaDeProducao().
+    private void pepperRealSobeEmProd() {
         assertThatCode(() -> DevPasswordPepper.assertAllowed(PEPPER_REAL, new String[]{"prod"}))
                 .doesNotThrowAnyException();
     }
 
-    @Test
-    void beanRecusaPepperDeDevEmProd() {
+    // Caso do teste pepperDeDevSoForaDeProducao().
+    private void beanRecusaPepperDeDevEmProd() {
         var env = new MockEnvironment();
         env.setActiveProfiles("prod");
 
@@ -71,8 +71,8 @@ class DevPasswordPepperTest {
                 .isInstanceOf(IllegalStateException.class);
     }
 
-    @Test
-    void beanSobeComPepperDeDevEmDev() {
+    // Caso do teste pepperDeDevSoForaDeProducao().
+    private void beanSobeComPepperDeDevEmDev() {
         var env = new MockEnvironment();
         env.setActiveProfiles("local", "dev");
 
@@ -80,8 +80,8 @@ class DevPasswordPepperTest {
     }
 
     /** Um só pepper público: o que o pom.xml entrega ao Surefire é o mesmo da constante. */
-    @Test
-    void surefireUsaOPepperDeDev() {
+    // Caso do teste pepperDeDevSoForaDeProducao().
+    private void surefireUsaOPepperDeDev() {
         assertThat(System.getenv("PASSWORD_PEPPER")).isEqualTo(DEV);
     }
 
@@ -89,10 +89,36 @@ class DevPasswordPepperTest {
      * O .env.example é a fonte do valor para quem roda local e para o e2e.yml
      * (que o lê com grep). Se divergir da constante, o login do seed quebra.
      */
-    @Test
-    void envExampleUsaOPepperDeDev() throws IOException {
+    // Caso do teste pepperDeDevSoForaDeProducao().
+    private void envExampleUsaOPepperDeDev() throws IOException {
         List<String> linhas = Files.readAllLines(Path.of(".env.example"));
 
         assertThat(linhas).contains("PASSWORD_PEPPER=" + DEV);
+    }
+
+    @Test
+    void pepperDeDevSoForaDeProducao() throws Exception {
+        recusaComProd();
+        novoCaso();
+        recusaComOutroPerfil();
+        novoCaso();
+        recusaSemPerfil();
+        novoCaso();
+        recusaComProdMesmoJuntoDeDev();
+        novoCaso();
+        pepperRealSobeEmProd();
+        novoCaso();
+        beanRecusaPepperDeDevEmProd();
+        novoCaso();
+        beanSobeComPepperDeDevEmDev();
+        novoCaso();
+        surefireUsaOPepperDeDev();
+        novoCaso();
+        envExampleUsaOPepperDeDev();
+    }
+
+    /** Volta ao estado de um teste novo: o caso seguinte não herda mocks nem estado. */
+    private void novoCaso() throws Exception {
+
     }
 }

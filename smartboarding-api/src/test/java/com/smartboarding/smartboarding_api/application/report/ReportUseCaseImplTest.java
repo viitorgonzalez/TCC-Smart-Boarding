@@ -134,8 +134,8 @@ class ReportUseCaseImplTest {
         return existente;
     }
 
-    @Test
-    void recalculoAtualizaOMesmoRegistro() {
+    // Caso do teste recalculoDoRelatorio().
+    private void recalculoAtualizaOMesmoRegistro() {
         Report existente = relatorioExistente(1, 0, "[{\"fullName\":\"Ana\"}]");
         inscritos(entry("Ana", TripType.ROUND_TRIP), entry("Bia", TripType.TO_CAMPUS, true));
 
@@ -149,8 +149,8 @@ class ReportUseCaseImplTest {
         verify(reportRepository).save(existente);
     }
 
-    @Test
-    void recalculoNaoSomaComOValorAntigo() {
+    // Caso do teste recalculoDoRelatorio().
+    private void recalculoNaoSomaComOValorAntigo() {
         relatorioExistente(5, 3, "[]");
         frota(vehicle("Van 01", 15));
         inscritos(entry("Ana", TripType.ROUND_TRIP), entry("Bia", TripType.ROUND_TRIP));
@@ -162,8 +162,8 @@ class ReportUseCaseImplTest {
         assertThat(report.getProposedVehicles()).contains("Van 01");
     }
 
-    @Test
-    void recalculoAtualizaGeradoEm() {
+    // Caso do teste recalculoDoRelatorio().
+    private void recalculoAtualizaGeradoEm() {
         relatorioExistente(1, 0, "[]");
 
         Report report = useCase.execute(dailyList);
@@ -171,8 +171,8 @@ class ReportUseCaseImplTest {
         assertThat(report.getGeneratedAt()).isEqualTo(java.time.LocalDateTime.now(CLOCK));
     }
 
-    @Test
-    void veiculoPropostoCobreOsInscritosSemSobra() {
+    // Caso do teste propostaDeVeiculos().
+    private void veiculoPropostoCobreOsInscritosSemSobra() {
         frota(vehicle("Ônibus 01", 44), vehicle("Van 01", 15));
         inscritos(entry("A", TripType.ROUND_TRIP), entry("B", TripType.ROUND_TRIP));
 
@@ -182,8 +182,8 @@ class ReportUseCaseImplTest {
         assertThat(report.getCapacityShortfall()).isZero();
     }
 
-    @Test
-    void propostaDimensionaPeloMaiorSentidoNaoPeloTotal() {
+    // Caso do teste propostaDeVeiculos().
+    private void propostaDimensionaPeloMaiorSentidoNaoPeloTotal() {
         frota(vehicle("Ônibus 01", 44), vehicle("Van 01", 15));
         var entries = new java.util.ArrayList<ListEntry>();
         for (int i = 0; i < 30; i++) entries.add(entry("Ida" + i, TripType.TO_CAMPUS));
@@ -197,8 +197,8 @@ class ReportUseCaseImplTest {
         assertThat(report.getCapacityShortfall()).isZero();
     }
 
-    @Test
-    void frotaInsuficienteRegistraQuantosFicaramSemLugar() {
+    // Caso do teste propostaDeVeiculos().
+    private void frotaInsuficienteRegistraQuantosFicaramSemLugar() {
         frota(vehicle("Van 01", 15));
         ListEntry[] muitos = new ListEntry[20];
         for (int i = 0; i < muitos.length; i++) {
@@ -211,8 +211,8 @@ class ReportUseCaseImplTest {
         assertThat(report.getCapacityShortfall()).isEqualTo(5);
     }
 
-    @Test
-    void semFrotaCadastradaTodoMundoFicaSemLugar() {
+    // Caso do teste propostaDeVeiculos().
+    private void semFrotaCadastradaTodoMundoFicaSemLugar() {
         inscritos(entry("A", TripType.ROUND_TRIP), entry("B", TripType.ROUND_TRIP));
 
         Report report = useCase.execute(dailyList);
@@ -246,5 +246,31 @@ class ReportUseCaseImplTest {
         when(reportRepository.findAll(pageable)).thenReturn(page);
 
         assertThat(useCase.findAll(pageable)).isSameAs(page);
+    }
+
+    @Test
+    void recalculoDoRelatorio() throws Exception {
+        recalculoAtualizaOMesmoRegistro();
+        novoCaso();
+        recalculoNaoSomaComOValorAntigo();
+        novoCaso();
+        recalculoAtualizaGeradoEm();
+    }
+
+    @Test
+    void propostaDeVeiculos() throws Exception {
+        veiculoPropostoCobreOsInscritosSemSobra();
+        novoCaso();
+        propostaDimensionaPeloMaiorSentidoNaoPeloTotal();
+        novoCaso();
+        frotaInsuficienteRegistraQuantosFicaramSemLugar();
+        novoCaso();
+        semFrotaCadastradaTodoMundoFicaSemLugar();
+    }
+
+    /** Volta ao estado de um teste novo: o caso seguinte não herda mocks nem estado. */
+    private void novoCaso() throws Exception {
+        org.mockito.Mockito.reset(reportRepository, listEntryRepository, vehicleRepository);
+        setUp();
     }
 }

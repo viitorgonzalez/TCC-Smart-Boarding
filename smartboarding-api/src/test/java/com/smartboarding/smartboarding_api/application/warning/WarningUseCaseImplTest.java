@@ -76,8 +76,8 @@ class WarningUseCaseImplTest {
         verify(warningRepository, never()).save(any());
     }
 
-    @Test
-    void inclusaoEmListaFechadaRecalculaORelatorio() {
+    // Caso do teste relatorioNaInclusaoPeloAdmin().
+    private void inclusaoEmListaFechadaRecalculaORelatorio() {
         DailyList closed = dailyListRepository.findById(LIST_ID).orElseThrow();
 
         useCase.enroll(LIST_ID, STUDENT_ID, TripType.ROUND_TRIP, false, null, ADMIN_ID);
@@ -87,8 +87,8 @@ class WarningUseCaseImplTest {
         ordem.verify(generateReportUseCase).execute(closed);
     }
 
-    @Test
-    void inclusaoEmListaAbertaNaoMexeNoRelatorio() {
+    // Caso do teste relatorioNaInclusaoPeloAdmin().
+    private void inclusaoEmListaAbertaNaoMexeNoRelatorio() {
         DailyList closed = dailyListRepository.findById(LIST_ID).orElseThrow();
         closed.setStatus(ListStatus.OPEN);
 
@@ -97,8 +97,8 @@ class WarningUseCaseImplTest {
         verify(generateReportUseCase, never()).execute(any());
     }
 
-    @Test
-    void falhaAoRecalcularNaoDesfazAInclusao() {
+    // Caso do teste relatorioNaInclusaoPeloAdmin().
+    private void falhaAoRecalcularNaoDesfazAInclusao() {
         when(generateReportUseCase.execute(any())).thenThrow(new IllegalStateException("banco fora"));
 
         ListEntry saved = useCase.enroll(LIST_ID, STUDENT_ID, TripType.ROUND_TRIP, false, null, ADMIN_ID);
@@ -106,16 +106,16 @@ class WarningUseCaseImplTest {
         assertThat(saved.isActive()).isTrue();
     }
 
-    @Test
-    void inclusaoPeloAdminMarcaAEntradaComoAdicionadaPeloAdmin() {
+    // Caso do teste marcaDeIncluidoPeloAdmin().
+    private void inclusaoPeloAdminMarcaAEntradaComoAdicionadaPeloAdmin() {
         ListEntry saved = useCase.enroll(LIST_ID, STUDENT_ID, TripType.ROUND_TRIP,
                 false, null, ADMIN_ID);
 
         assertThat(saved.isAddedByAdmin()).isTrue();
     }
 
-    @Test
-    void reativarEntradaExistentePeloAdminTambemMarca() {
+    // Caso do teste marcaDeIncluidoPeloAdmin().
+    private void reativarEntradaExistentePeloAdminTambemMarca() {
         ListEntry existente = ListEntry.builder()
                 .user(User.builder().id(STUDENT_ID).build())
                 .isActive(false).addedByAdmin(false).build();
@@ -184,5 +184,27 @@ class WarningUseCaseImplTest {
         assertThat(entry.isActive()).isTrue();
         assertThat(entry.getUser().missingForList())
                 .containsExactly("phone", "address", "institution");
+    }
+
+    @Test
+    void relatorioNaInclusaoPeloAdmin() throws Exception {
+        inclusaoEmListaFechadaRecalculaORelatorio();
+        novoCaso();
+        inclusaoEmListaAbertaNaoMexeNoRelatorio();
+        novoCaso();
+        falhaAoRecalcularNaoDesfazAInclusao();
+    }
+
+    @Test
+    void marcaDeIncluidoPeloAdmin() throws Exception {
+        inclusaoPeloAdminMarcaAEntradaComoAdicionadaPeloAdmin();
+        novoCaso();
+        reativarEntradaExistentePeloAdminTambemMarca();
+    }
+
+    /** Volta ao estado de um teste novo: o caso seguinte não herda mocks nem estado. */
+    private void novoCaso() throws Exception {
+        org.mockito.Mockito.reset(warningRepository, dailyListRepository, listEntryRepository, userRepository, sendToUserUseCase, generateReportUseCase);
+        setUp();
     }
 }

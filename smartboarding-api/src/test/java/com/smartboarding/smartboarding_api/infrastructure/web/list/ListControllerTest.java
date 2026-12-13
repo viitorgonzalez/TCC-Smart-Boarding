@@ -265,8 +265,8 @@ class ListControllerTest extends WebMvcTestSupport {
         verify(removeEntryUseCase).remove(STUDENT_ID, LIST_ID);
     }
 
-    @Test
-    void criarListaEDoAdmin() throws Exception {
+    // Caso do teste criacaoDaLista().
+    private void criarListaEDoAdmin() throws Exception {
         mvc.perform(post("/api/lists").with(student())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -332,8 +332,8 @@ class ListControllerTest extends WebMvcTestSupport {
                 .andExpect(jsonPath("$.data[0].institutionName").value("Unifor"));
     }
 
-    @Test
-    void alunoVeQuemEmbarcaMasNaoOEmailDeNinguem() throws Exception {
+    // Caso do teste emailDosInscritos().
+    private void alunoVeQuemEmbarcaMasNaoOEmailDeNinguem() throws Exception {
         when(findListUseCase.findEntriesByList(LIST_ID)).thenReturn(List.of(inscricao()));
 
         mvc.perform(get("/api/lists/{id}/entries", LIST_ID).with(student()))
@@ -343,8 +343,8 @@ class ListControllerTest extends WebMvcTestSupport {
                 .andExpect(jsonPath("$.data[0].email").doesNotExist());
     }
 
-    @Test
-    void adminContinuaRecebendoOEmailDosInscritos() throws Exception {
+    // Caso do teste emailDosInscritos().
+    private void adminContinuaRecebendoOEmailDosInscritos() throws Exception {
         when(findListUseCase.findEntriesByList(LIST_ID)).thenReturn(List.of(inscricao()));
 
         mvc.perform(get("/api/lists/{id}/entries", LIST_ID).with(admin()))
@@ -352,8 +352,8 @@ class ListControllerTest extends WebMvcTestSupport {
                 .andExpect(jsonPath("$.data[0].email").value("fernanda@edu.unifor.br"));
     }
 
-    @Test
-    void corpoDaListaNaoCarregaEmailNenhumParaAluno() throws Exception {
+    // Caso do teste emailDosInscritos().
+    private void corpoDaListaNaoCarregaEmailNenhumParaAluno() throws Exception {
         when(findListUseCase.findEntriesByList(LIST_ID)).thenReturn(List.of(inscricao()));
 
         var body = mvc.perform(get("/api/lists/{id}/entries", LIST_ID).with(student()))
@@ -392,8 +392,8 @@ class ListControllerTest extends WebMvcTestSupport {
                 .andExpect(jsonPath("$.data.entriesByInstitution[2].count").value(2));
     }
 
-    @Test
-    void listaAbertaNaoTrazVeiculoProposto() throws Exception {
+    // Caso do teste veiculoPropostoNaLista().
+    private void listaAbertaNaoTrazVeiculoProposto() throws Exception {
         when(findListUseCase.findById(LIST_ID)).thenReturn(lista());
 
         mvc.perform(get("/api/lists/{id}", LIST_ID).with(student()))
@@ -404,8 +404,8 @@ class ListControllerTest extends WebMvcTestSupport {
         verify(reportRepository, never()).findByDailyListId(any());
     }
 
-    @Test
-    void listaFechadaTrazOVeiculoPropostoDoRelatorio() throws Exception {
+    // Caso do teste veiculoPropostoNaLista().
+    private void listaFechadaTrazOVeiculoPropostoDoRelatorio() throws Exception {
         var fechada = DailyList.builder().id(LIST_ID).date(LocalDate.of(2026, 9, 9))
                 .status(ListStatus.CLOSED)
                 .route(Route.builder().id(ROUTE_ID).name("Rota Universitária").build()).build();
@@ -425,8 +425,8 @@ class ListControllerTest extends WebMvcTestSupport {
                 .andExpect(jsonPath("$.data.capacityShortfall").value(3));
     }
 
-    @Test
-    void relatorioComJsonQuebradoNaoDerrubaATela() throws Exception {
+    // Caso do teste veiculoPropostoNaLista().
+    private void relatorioComJsonQuebradoNaoDerrubaATela() throws Exception {
         var fechada = DailyList.builder().id(LIST_ID).date(LocalDate.of(2026, 9, 9))
                 .status(ListStatus.CLOSED)
                 .route(Route.builder().id(ROUTE_ID).name("Rota Universitária").build()).build();
@@ -444,8 +444,8 @@ class ListControllerTest extends WebMvcTestSupport {
                 .andExpect(jsonPath("$.data.capacityShortfall").value(5));
     }
 
-    @Test
-    void adminCriaListaERecebeAListaCriada() throws Exception {
+    // Caso do teste criacaoDaLista().
+    private void adminCriaListaERecebeAListaCriada() throws Exception {
         when(manageDailyListUseCase.create(eq(ROUTE_ID), any(), any())).thenReturn(lista());
 
         mvc.perform(post("/api/lists").with(admin())
@@ -457,8 +457,8 @@ class ListControllerTest extends WebMvcTestSupport {
         verify(manageDailyListUseCase).create(ROUTE_ID, LocalDate.of(2026, 9, 10), null);
     }
 
-    @Test
-    void criarListaRepassaOMotivo() throws Exception {
+    // Caso do teste criacaoDaLista().
+    private void criarListaRepassaOMotivo() throws Exception {
         when(manageDailyListUseCase.create(eq(ROUTE_ID), any(), any())).thenReturn(lista());
 
         mvc.perform(post("/api/lists").with(admin())
@@ -470,8 +470,8 @@ class ListControllerTest extends WebMvcTestSupport {
         verify(manageDailyListUseCase).create(ROUTE_ID, LocalDate.of(2026, 9, 10), "Ônibus extra");
     }
 
-    @Test
-    void listaExistenteNoMesmoDiaDevolve409() throws Exception {
+    // Caso do teste criacaoDaLista().
+    private void listaExistenteNoMesmoDiaDevolve409() throws Exception {
         when(manageDailyListUseCase.create(any(), any(), any()))
                 .thenThrow(new ConflictException("LIST_ALREADY_EXISTS", "Já existe lista dessa rota."));
 
@@ -492,8 +492,8 @@ class ListControllerTest extends WebMvcTestSupport {
         when(addEntryUseCase.add(STUDENT_ID, LIST_ID, TripType.ROUND_TRIP)).thenReturn(inscricao());
     }
 
-    @Test
-    void alunoDesativadoNaoEntraNaListaDoDia() throws Exception {
+    // Caso do teste alunoDesativado().
+    private void alunoDesativadoNaoEntraNaListaDoDia() throws Exception {
         alunoNoBanco(false);
 
         mvc.perform(comBearerReal(post("/api/lists/{id}/entries", LIST_ID)))
@@ -502,8 +502,8 @@ class ListControllerTest extends WebMvcTestSupport {
         verify(addEntryUseCase, never()).add(any(), any(), any());
     }
 
-    @Test
-    void alunoDesativadoNaoLeAListaDeHoje() throws Exception {
+    // Caso do teste alunoDesativado().
+    private void alunoDesativadoNaoLeAListaDeHoje() throws Exception {
         alunoNoBanco(false);
 
         mvc.perform(comBearerReal(get("/api/lists/today")))
@@ -512,8 +512,8 @@ class ListControllerTest extends WebMvcTestSupport {
         verify(findListUseCase, never()).findTodayLists(any());
     }
 
-    @Test
-    void alunoAtivoSegueEntrandoPeloTokenReal() throws Exception {
+    // Caso do teste alunoDesativado().
+    private void alunoAtivoSegueEntrandoPeloTokenReal() throws Exception {
         alunoNoBanco(true);
 
         mvc.perform(comBearerReal(post("/api/lists/{id}/entries", LIST_ID)))
@@ -551,8 +551,8 @@ class ListControllerTest extends WebMvcTestSupport {
         when(vehicleRepository.findAllByRouteId(ROUTE_ID)).thenReturn(veiculos);
     }
 
-    @Test
-    void listaAbertaJaTrazOVeiculoRecomendado() throws Exception {
+    // Caso do teste veiculoPropostoNaLista().
+    private void listaAbertaJaTrazOVeiculoRecomendado() throws Exception {
         frota(45, 15);
         when(findListUseCase.findTodayLists(STUDENT_ID)).thenReturn(List.of(lista()));
         inscritosAtivos(10, 0, 0);
@@ -564,8 +564,8 @@ class ListControllerTest extends WebMvcTestSupport {
                 .andExpect(jsonPath("$.data[0].capacityShortfall").value(0));
     }
 
-    @Test
-    void aRecomendacaoAcompanhaOTotalDeConfirmados() throws Exception {
+    // Caso do teste veiculoPropostoNaLista().
+    private void aRecomendacaoAcompanhaOTotalDeConfirmados() throws Exception {
         frota(45, 15);
         when(findListUseCase.findTodayLists(STUDENT_ID)).thenReturn(List.of(lista()));
         inscritosAtivos(40, 0, 0);
@@ -575,8 +575,8 @@ class ListControllerTest extends WebMvcTestSupport {
                 .andExpect(jsonPath("$.data[0].proposedVehicles[0].label").value("Ônibus"));
     }
 
-    @Test
-    void frotaInsuficienteAparaceComoFaltaDeLugar() throws Exception {
+    // Caso do teste veiculoPropostoNaLista().
+    private void frotaInsuficienteAparaceComoFaltaDeLugar() throws Exception {
         frota(15);
         when(findListUseCase.findTodayLists(STUDENT_ID)).thenReturn(List.of(lista()));
         inscritosAtivos(20, 0, 0);
@@ -585,8 +585,8 @@ class ListControllerTest extends WebMvcTestSupport {
                 .andExpect(jsonPath("$.data[0].capacityShortfall").value(5));
     }
 
-    @Test
-    void listaAbertaPropoeVeiculoPeloMaiorSentido() throws Exception {
+    // Caso do teste veiculoPropostoNaLista().
+    private void listaAbertaPropoeVeiculoPeloMaiorSentido() throws Exception {
         frota(44, 15);
         when(findListUseCase.findTodayLists(STUDENT_ID)).thenReturn(List.of(lista()));
         inscritosAtivos(0, 30, 30);
@@ -597,8 +597,8 @@ class ListControllerTest extends WebMvcTestSupport {
                 .andExpect(jsonPath("$.data[0].capacityShortfall").value(0));
     }
 
-    @Test
-    void semConfirmadoNaoRecomendaVeiculo() throws Exception {
+    // Caso do teste veiculoPropostoNaLista().
+    private void semConfirmadoNaoRecomendaVeiculo() throws Exception {
         frota(45, 15);
         when(findListUseCase.findTodayLists(STUDENT_ID)).thenReturn(List.of(lista()));
         when(listEntryRepository.countByDailyListIdAndIsActiveTrue(LIST_ID)).thenReturn(0L);
@@ -608,8 +608,8 @@ class ListControllerTest extends WebMvcTestSupport {
                 .andExpect(jsonPath("$.data[0].capacityShortfall").value(0));
     }
 
-    @Test
-    void oCardTrazOTempoAteAInstituicaoDoAluno() throws Exception {
+    // Caso do teste tempoDeViagemNoCard().
+    private void oCardTrazOTempoAteAInstituicaoDoAluno() throws Exception {
         rotaComDuasInstituicoes();
         when(findListUseCase.findTodayLists(STUDENT_ID)).thenReturn(List.of(lista()));
 
@@ -620,8 +620,8 @@ class ListControllerTest extends WebMvcTestSupport {
                 .andExpect(jsonPath("$.data[0].myTripTime.fallback").value(false));
     }
 
-    @Test
-    void semTempoCalculadoOCampoVemNulo() throws Exception {
+    // Caso do teste tempoDeViagemNoCard().
+    private void semTempoCalculadoOCampoVemNulo() throws Exception {
         when(manageStopsUseCase.listByRoute(any())).thenReturn(List.of(
                 com.smartboarding.smartboarding_api.domain.stop.entity.Stop.builder()
                         .id(UUID.randomUUID()).name("Unifor").sequence(1)
@@ -633,8 +633,8 @@ class ListControllerTest extends WebMvcTestSupport {
                 .andExpect(jsonPath("$.data[0].myTripTime").doesNotExist());
     }
 
-    @Test
-    void oAdminNaoTemTempoDeViagem() throws Exception {
+    // Caso do teste tempoDeViagemNoCard().
+    private void oAdminNaoTemTempoDeViagem() throws Exception {
         rotaComDuasInstituicoes();
         when(findListUseCase.findTodayLists(ADMIN_ID)).thenReturn(List.of(lista()));
 
@@ -643,8 +643,8 @@ class ListControllerTest extends WebMvcTestSupport {
                 .andExpect(jsonPath("$.data[0].myTripTime").doesNotExist());
     }
 
-    @Test
-    void alunoNaoLeAListaDeUmaRotaQueNaoEDele() throws Exception {
+    // Caso do teste acessoAListaDaRota().
+    private void alunoNaoLeAListaDeUmaRotaQueNaoEDele() throws Exception {
         when(routeMemberRepository.existsByUserIdAndRouteId(STUDENT_ID, ROUTE_ID))
                 .thenReturn(false);
         when(findListUseCase.findById(LIST_ID)).thenReturn(lista());
@@ -653,8 +653,8 @@ class ListControllerTest extends WebMvcTestSupport {
                 .andExpect(status().isForbidden());
     }
 
-    @Test
-    void alunoDaRotaLeAListaNormalmente() throws Exception {
+    // Caso do teste acessoAListaDaRota().
+    private void alunoDaRotaLeAListaNormalmente() throws Exception {
         when(findListUseCase.findById(LIST_ID)).thenReturn(lista());
 
         mvc.perform(get("/api/lists/{id}", LIST_ID).with(student()))
@@ -662,8 +662,8 @@ class ListControllerTest extends WebMvcTestSupport {
                 .andExpect(jsonPath("$.data.routeName").value("Rota Universitária"));
     }
 
-    @Test
-    void oAdminLeQualquerLista() throws Exception {
+    // Caso do teste acessoAListaDaRota().
+    private void oAdminLeQualquerLista() throws Exception {
         when(routeMemberRepository.existsByUserIdAndRouteId(ADMIN_ID, ROUTE_ID))
                 .thenReturn(false);
         when(findListUseCase.findById(LIST_ID)).thenReturn(lista());
@@ -684,8 +684,8 @@ class ListControllerTest extends WebMvcTestSupport {
         verify(userRepository, org.mockito.Mockito.times(1)).findById(STUDENT_ID);
     }
 
-    @Test
-    void respostaMarcaVencidaComoFechada() throws Exception {
+    // Caso do teste situacaoDaListaNaResposta().
+    private void respostaMarcaVencidaComoFechada() throws Exception {
         when(findListUseCase.findTodayLists(STUDENT_ID)).thenReturn(List.of(lista()));
 
         mvc.perform(get("/api/lists/today").with(student()))
@@ -694,8 +694,8 @@ class ListControllerTest extends WebMvcTestSupport {
     }
 
     /** Aberta pelo admin depois do horário (manualOverride): o app tem que mostrar o botão de entrar. */
-    @Test
-    void respostaMarcaReabertaComoAceitando() throws Exception {
+    // Caso do teste situacaoDaListaNaResposta().
+    private void respostaMarcaReabertaComoAceitando() throws Exception {
         DailyList reaberta = lista();
         reaberta.setManualOverride(true);
         when(findListUseCase.findTodayLists(STUDENT_ID)).thenReturn(List.of(reaberta));
@@ -703,5 +703,84 @@ class ListControllerTest extends WebMvcTestSupport {
         mvc.perform(get("/api/lists/today").with(student()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].acceptingEntries").value(true));
+    }
+
+    @Test
+    void veiculoPropostoNaLista() throws Exception {
+        listaAbertaNaoTrazVeiculoProposto();
+        novoCaso();
+        listaFechadaTrazOVeiculoPropostoDoRelatorio();
+        novoCaso();
+        relatorioComJsonQuebradoNaoDerrubaATela();
+        novoCaso();
+        listaAbertaJaTrazOVeiculoRecomendado();
+        novoCaso();
+        aRecomendacaoAcompanhaOTotalDeConfirmados();
+        novoCaso();
+        frotaInsuficienteAparaceComoFaltaDeLugar();
+        novoCaso();
+        listaAbertaPropoeVeiculoPeloMaiorSentido();
+        novoCaso();
+        semConfirmadoNaoRecomendaVeiculo();
+    }
+
+    @Test
+    void alunoDesativado() throws Exception {
+        alunoDesativadoNaoEntraNaListaDoDia();
+        novoCaso();
+        alunoDesativadoNaoLeAListaDeHoje();
+        novoCaso();
+        alunoAtivoSegueEntrandoPeloTokenReal();
+    }
+
+    @Test
+    void tempoDeViagemNoCard() throws Exception {
+        oCardTrazOTempoAteAInstituicaoDoAluno();
+        novoCaso();
+        semTempoCalculadoOCampoVemNulo();
+        novoCaso();
+        oAdminNaoTemTempoDeViagem();
+    }
+
+    @Test
+    void acessoAListaDaRota() throws Exception {
+        alunoNaoLeAListaDeUmaRotaQueNaoEDele();
+        novoCaso();
+        alunoDaRotaLeAListaNormalmente();
+        novoCaso();
+        oAdminLeQualquerLista();
+    }
+
+    @Test
+    void criacaoDaLista() throws Exception {
+        criarListaEDoAdmin();
+        novoCaso();
+        adminCriaListaERecebeAListaCriada();
+        novoCaso();
+        criarListaRepassaOMotivo();
+        novoCaso();
+        listaExistenteNoMesmoDiaDevolve409();
+    }
+
+    @Test
+    void situacaoDaListaNaResposta() throws Exception {
+        respostaMarcaVencidaComoFechada();
+        novoCaso();
+        respostaMarcaReabertaComoAceitando();
+    }
+
+    @Test
+    void emailDosInscritos() throws Exception {
+        alunoVeQuemEmbarcaMasNaoOEmailDeNinguem();
+        novoCaso();
+        adminContinuaRecebendoOEmailDosInscritos();
+        novoCaso();
+        corpoDaListaNaoCarregaEmailNenhumParaAluno();
+    }
+
+    /** Volta ao estado de um teste novo: o caso seguinte não herda mocks nem estado. */
+    private void novoCaso() throws Exception {
+        org.mockito.Mockito.reset(findListUseCase, addEntryUseCase, removeEntryUseCase, listEntryRepository, userRepository, vehicleRepository, institutionRepository, reportRepository, objectMapper, manageStopsUseCase, manageDailyListUseCase, enrollByAdminUseCase, routeMemberRepository);
+        setUp();
     }
 }
