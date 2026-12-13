@@ -94,7 +94,10 @@ AppCard bannerDeHoje(WidgetTester tester) =>
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('o card Relatórios abre os relatórios do aluno', (tester) async {
+  // Caso 'o card Relatórios abre os relatórios do aluno' do teste 'atalhos do cabeçalho do aluno'.
+  Future<void> oCardRelatoriosAbreOsRelatoriosDoAluno(
+    WidgetTester tester,
+  ) async {
     await abrirHome(tester);
 
     final card = find.widgetWithText(FeatureCard, 'Relatórios');
@@ -103,15 +106,23 @@ void main() {
     await assentar(tester);
 
     expect(find.byType(StudentReportsScreen), findsOneWidget);
-  });
+  }
 
-  testWidgets('o avatar abre o perfil', (tester) async {
+  // Caso 'o avatar abre o perfil' do teste 'atalhos do cabeçalho do aluno'.
+  Future<void> oAvatarAbreOPerfil(WidgetTester tester) async {
     await abrirHome(tester);
 
     await tester.tap(find.byKey(const Key('student_open_profile')));
     await assentar(tester);
 
     expect(find.byType(ProfileScreen), findsOneWidget);
+  }
+
+  testWidgets('atalhos do cabeçalho do aluno', (tester) async {
+    await oCardRelatoriosAbreOsRelatoriosDoAluno(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    await oAvatarAbreOPerfil(tester);
   });
 
   testWidgets('o menu não oferece mais "Meu perfil", só sair', (tester) async {

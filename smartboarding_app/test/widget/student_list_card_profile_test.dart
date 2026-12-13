@@ -48,21 +48,24 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('perfil completo mostra o botao de entrar', (tester) async {
+  // Caso 'perfil completo mostra o botao de entrar' do teste 'trava de perfil no card da lista'.
+  Future<void> perfilCompletoMostraOBotaoDeEntrar(WidgetTester tester) async {
     await montar(tester, faltando: const []);
 
     expect(find.text('Entrar na lista'), findsOneWidget);
     expect(find.byKey(const Key('list_profile_warning')), findsNothing);
-  });
+  }
 
-  testWidgets('perfil incompleto troca o botao pelo aviso', (tester) async {
+  // Caso 'perfil incompleto troca o botao pelo aviso' do teste 'trava de perfil no card da lista'.
+  Future<void> perfilIncompletoTrocaOBotaoPeloAviso(WidgetTester tester) async {
     await montar(tester, faltando: const ['Telefone', 'Endereço']);
 
     expect(find.text('Entrar na lista'), findsNothing);
     expect(find.byKey(const Key('list_profile_warning')), findsOneWidget);
-  });
+  }
 
-  testWidgets('o aviso nomeia os campos que faltam', (tester) async {
+  // Caso 'o aviso nomeia os campos que faltam' do teste 'trava de perfil no card da lista'.
+  Future<void> oAvisoNomeiaOsCamposQueFaltam(WidgetTester tester) async {
     await montar(tester, faltando: const ['Telefone', 'Endereço']);
 
     final aviso = find.byKey(const Key('list_profile_warning'));
@@ -75,9 +78,10 @@ void main() {
 
     expect(textos, contains('Telefone'));
     expect(textos, contains('Endereço'));
-  });
+  }
 
-  testWidgets('o aviso leva pro perfil', (tester) async {
+  // Caso 'o aviso leva pro perfil' do teste 'trava de perfil no card da lista'.
+  Future<void> oAvisoLevaProPerfil(WidgetTester tester) async {
     var foi = false;
     await tester.pumpWidget(
       MaterialApp(
@@ -100,6 +104,19 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(foi, isTrue);
+  }
+
+  testWidgets('trava de perfil no card da lista', (tester) async {
+    await perfilCompletoMostraOBotaoDeEntrar(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    await perfilIncompletoTrocaOBotaoPeloAviso(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    await oAvisoNomeiaOsCamposQueFaltam(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    await oAvisoLevaProPerfil(tester);
   });
 
   testWidgets('quem ja esta na lista ainda consegue sair', (tester) async {
@@ -132,19 +149,22 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('trajeto parado nao oferece acompanhar', (tester) async {
+  // Caso 'trajeto parado nao oferece acompanhar' do teste 'acompanhar trajeto pelo card'.
+  Future<void> trajetoParadoNaoOfereceAcompanhar(WidgetTester tester) async {
     await montarComTrajeto(tester, emTrajeto: false);
 
     expect(find.byKey(const Key('student_follow_trip')), findsNothing);
-  });
+  }
 
-  testWidgets('trajeto em andamento oferece acompanhar', (tester) async {
+  // Caso 'trajeto em andamento oferece acompanhar' do teste 'acompanhar trajeto pelo card'.
+  Future<void> trajetoEmAndamentoOfereceAcompanhar(WidgetTester tester) async {
     await montarComTrajeto(tester, emTrajeto: true);
 
     expect(find.byKey(const Key('student_follow_trip')), findsOneWidget);
-  });
+  }
 
-  testWidgets('o botao leva pro acompanhamento', (tester) async {
+  // Caso 'o botao leva pro acompanhamento' do teste 'acompanhar trajeto pelo card'.
+  Future<void> oBotaoLevaProAcompanhamento(WidgetTester tester) async {
     var foi = false;
     await montarComTrajeto(tester, emTrajeto: true, onFollow: () => foi = true);
 
@@ -152,6 +172,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(foi, isTrue);
+  }
+
+  testWidgets('acompanhar trajeto pelo card', (tester) async {
+    await trajetoParadoNaoOfereceAcompanhar(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    await trajetoEmAndamentoOfereceAcompanhar(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    await oBotaoLevaProAcompanhamento(tester);
   });
 
   Future<void> montarComTempo(WidgetTester tester, MyTripTime? tempo) async {
@@ -172,7 +202,8 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('mostra o tempo nomeando a instituicao', (tester) async {
+  // Caso 'mostra o tempo nomeando a instituicao' do teste 'tempo de viagem no card'.
+  Future<void> mostraOTempoNomeandoAInstituicao(WidgetTester tester) async {
     await montarComTempo(
       tester,
       const MyTripTime(stopName: 'UNIFOR-MG', avgMinutes: 42),
@@ -181,17 +212,21 @@ void main() {
     expect(find.byKey(const Key('list_trip_time')), findsOneWidget);
     expect(find.textContaining('42 min'), findsOneWidget);
     expect(find.textContaining('UNIFOR-MG'), findsWidgets);
-  });
+  }
 
-  testWidgets('sem tempo calculado o card nao inventa numero', (tester) async {
+  // Caso 'sem tempo calculado o card nao inventa numero' do teste 'tempo de viagem no card'.
+  Future<void> semTempoCalculadoOCardNaoInventaNumero(
+    WidgetTester tester,
+  ) async {
     await montarComTempo(tester, null);
 
     expect(find.byKey(const Key('list_trip_time')), findsNothing);
     expect(find.textContaining('min até'), findsNothing);
-  });
+  }
 
-  testWidgets('avisa quando a parada nao e da instituicao dele', (
-    tester,
+  // Caso 'avisa quando a parada nao e da instituicao dele' do teste 'tempo de viagem no card'.
+  Future<void> avisaQuandoAParadaNaoEDaInstituicaoDele(
+    WidgetTester tester,
   ) async {
     await montarComTempo(
       tester,
@@ -199,5 +234,15 @@ void main() {
     );
 
     expect(find.textContaining('não tem parada declarada'), findsOneWidget);
+  }
+
+  testWidgets('tempo de viagem no card', (tester) async {
+    await mostraOTempoNomeandoAInstituicao(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    await semTempoCalculadoOCardNaoInventaNumero(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    await avisaQuandoAParadaNaoEDaInstituicaoDele(tester);
   });
 }

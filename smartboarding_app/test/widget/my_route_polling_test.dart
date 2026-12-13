@@ -63,7 +63,8 @@ void main() {
 
   Finder confirmados(String valor) => find.widgetWithText(StatBlock, valor);
 
-  testWidgets('a contagem muda sem reabrir a tela', (tester) async {
+  // Caso 'a contagem muda sem reabrir a tela' do teste 'minha rota se atualiza sozinha'.
+  Future<void> aContagemMudaSemReabrirATela(WidgetTester tester) async {
     await abrir(tester);
     expect(confirmados('7'), findsOneWidget);
 
@@ -74,9 +75,10 @@ void main() {
 
     expect(confirmados('8'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsNothing);
-  });
+  }
 
-  testWidgets('sair da tela para o polling', (tester) async {
+  // Caso 'sair da tela para o polling' do teste 'minha rota se atualiza sozinha'.
+  Future<void> sairDaTelaParaOPolling(WidgetTester tester) async {
     await abrir(tester);
     final antes = pedidosDaLista();
 
@@ -84,5 +86,12 @@ void main() {
     await tester.pump(const Duration(seconds: 45));
 
     expect(pedidosDaLista(), antes);
+  }
+
+  testWidgets('minha rota se atualiza sozinha', (tester) async {
+    await aContagemMudaSemReabrirATela(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    await sairDaTelaParaOPolling(tester);
   });
 }

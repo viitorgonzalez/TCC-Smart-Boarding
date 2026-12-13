@@ -63,7 +63,8 @@ Future<Map<String, dynamic>> _enviar(
 void main() {
   // Figura 5.9(b): admin com uma rota só. A tela não ganha a opção geral e o
   // aviso vai para a rota, como no print.
-  testWidgets('comUmaRotaATelaFicaComoNaFigura59b', (tester) async {
+  // Caso 'comUmaRotaATelaFicaComoNaFigura59b' do teste 'envio de aviso para uma rota ou para todas (RF14)'.
+  Future<void> comUmaRotaATelaFicaComoNaFigura59b(WidgetTester tester) async {
     final http = await _tela(tester, [
       _rota(_formiga, 'Rota Universitária de Formiga'),
     ]);
@@ -74,11 +75,12 @@ void main() {
 
     final corpo = await _enviar(tester, http);
     expect(corpo['routeId'], _formiga);
-  });
+  }
 
   // RF14 / Tabela 4.12 (UC09, passo 3): "escolher se o envio é geral ou para
   // uma rota". Com mais de uma rota, a opção geral aparece.
-  testWidgets('comVariasRotasDaParaEnviarParaTodas', (tester) async {
+  // Caso 'comVariasRotasDaParaEnviarParaTodas' do teste 'envio de aviso para uma rota ou para todas (RF14)'.
+  Future<void> comVariasRotasDaParaEnviarParaTodas(WidgetTester tester) async {
     final http = await _tela(tester, [
       _rota(_formiga, 'Rota Universitária de Formiga'),
       _rota(_arcos, 'Rota de Arcos'),
@@ -91,9 +93,10 @@ void main() {
     final corpo = await _enviar(tester, http);
     expect(corpo.containsKey('routeId'), isFalse);
     expect(corpo['title'], 'Feriado');
-  });
+  }
 
-  testWidgets('comVariasRotasAindaDaParaEscolherUma', (tester) async {
+  // Caso 'comVariasRotasAindaDaParaEscolherUma' do teste 'envio de aviso para uma rota ou para todas (RF14)'.
+  Future<void> comVariasRotasAindaDaParaEscolherUma(WidgetTester tester) async {
     final http = await _tela(tester, [
       _rota(_formiga, 'Rota Universitária de Formiga'),
       _rota(_arcos, 'Rota de Arcos'),
@@ -104,5 +107,17 @@ void main() {
 
     final corpo = await _enviar(tester, http);
     expect(corpo['routeId'], _arcos);
+  }
+
+  testWidgets('envio de aviso para uma rota ou para todas (RF14)', (
+    tester,
+  ) async {
+    await comUmaRotaATelaFicaComoNaFigura59b(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    await comVariasRotasDaParaEnviarParaTodas(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    await comVariasRotasAindaDaParaEscolherUma(tester);
   });
 }

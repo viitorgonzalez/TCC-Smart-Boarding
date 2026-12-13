@@ -21,7 +21,7 @@ void main() {
     registerFallbackValue(const NotificationDetails());
   });
 
-  setUp(() {
+  void antesDeCadaCaso() {
     messaging = _Messaging();
     local = _Local();
     chegando = StreamController<RemoteMessage>();
@@ -44,11 +44,14 @@ void main() {
       local: local,
       onMessage: chegando.stream,
     );
-  });
+  }
+
+  setUp(antesDeCadaCaso);
 
   // Seção 2.7: com o app aberto o Android não mostra o push sozinho; o app
   // mostra como notificação local, com o mesmo título e texto.
-  test('mensagemEmPrimeiroPlanoViraNotificacaoLocal', () async {
+  // Caso 'mensagemEmPrimeiroPlanoViraNotificacaoLocal' do teste 'serviço de push do Firebase'.
+  Future<void> mensagemEmPrimeiroPlanoViraNotificacaoLocal() async {
     await push.start();
 
     chegando.add(
@@ -69,9 +72,10 @@ void main() {
         notificationDetails: any(named: 'notificationDetails'),
       ),
     ).called(1);
-  });
+  }
 
-  test('mensagem sem notificação não mostra nada', () async {
+  // Caso 'mensagem sem notificação não mostra nada' do teste 'serviço de push do Firebase'.
+  Future<void> mensagemSemNotificacaoNaoMostraNada() async {
     await push.start();
 
     chegando.add(const RemoteMessage(data: {'x': '1'}));
@@ -85,9 +89,10 @@ void main() {
         notificationDetails: any(named: 'notificationDetails'),
       ),
     );
-  });
+  }
 
-  test('token, atualização e permissão vêm do FirebaseMessaging', () async {
+  // Caso 'token, atualização e permissão vêm do FirebaseMessaging' do teste 'serviço de push do Firebase'.
+  Future<void> tokenAtualizacaoEPermissaoVemDoFirebaseMessaging() async {
     final refresh = Stream.value('t2');
     // ignore: deprecated_member_use
     when(() => messaging.getToken()).thenAnswer((_) async => 't1');
@@ -114,9 +119,10 @@ void main() {
     expect(await push.onTokenRefresh.first, 't2');
     await push.requestPermission();
     verify(() => messaging.requestPermission()).called(1);
-  });
+  }
 
-  test('falha ao mostrar uma notificação não derruba as próximas', () async {
+  // Caso 'falha ao mostrar uma notificação não derruba as próximas' do teste 'serviço de push do Firebase'.
+  Future<void> falhaAoMostrarUmaNotificacaoNaoDerrubaAsProximas() async {
     var chamadas = 0;
     when(
       () => local.show(
@@ -138,5 +144,15 @@ void main() {
     await pumpEventQueue();
 
     expect(chamadas, 2);
+  }
+
+  test('serviço de push do Firebase', () async {
+    await mensagemEmPrimeiroPlanoViraNotificacaoLocal();
+    antesDeCadaCaso();
+    await mensagemSemNotificacaoNaoMostraNada();
+    antesDeCadaCaso();
+    await tokenAtualizacaoEPermissaoVemDoFirebaseMessaging();
+    antesDeCadaCaso();
+    await falhaAoMostrarUmaNotificacaoNaoDerrubaAsProximas();
   });
 }

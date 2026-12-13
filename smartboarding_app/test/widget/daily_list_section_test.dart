@@ -61,7 +61,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('a seção mostra contagem, situação e botões', (tester) async {
+  // Caso 'a seção mostra contagem, situação e botões' do teste 'a seção da lista do dia se atualiza sozinha'.
+  Future<void> aSecaoMostraContagemSituacaoEBotoes(WidgetTester tester) async {
     await abrir(tester);
 
     expect(find.text('7 inscritos'), findsOneWidget);
@@ -71,12 +72,13 @@ void main() {
     expect(find.text('Ver inscritos'), findsOneWidget);
     expect(find.text('Fechar agora'), findsOneWidget);
     expect(find.byTooltip('Apagar lista'), findsOneWidget);
-  });
+  }
 
   int pedidosDaLista() =>
       http.requests.where((r) => r.path == '/api/lists').length;
 
-  testWidgets('a contagem muda sem reabrir a tela', (tester) async {
+  // Caso 'a contagem muda sem reabrir a tela' do teste 'a seção da lista do dia se atualiza sozinha'.
+  Future<void> aContagemMudaSemReabrirATela(WidgetTester tester) async {
     await abrir(tester);
 
     hojeCom(total: 8);
@@ -88,9 +90,12 @@ void main() {
 
     expect(find.text('8 inscritos'), findsOneWidget);
     expect(find.byType(LoadingCard), findsNothing);
-  });
+  }
 
-  testWidgets('falha no tique não mostra erro e mantém o card', (tester) async {
+  // Caso 'falha no tique não mostra erro e mantém o card' do teste 'a seção da lista do dia se atualiza sozinha'.
+  Future<void> falhaNoTiqueNaoMostraErroEMantemOCard(
+    WidgetTester tester,
+  ) async {
     await abrir(tester);
 
     http.on('GET', '/api/lists', status: 500, body: {'error': 'Falhou'});
@@ -103,9 +108,10 @@ void main() {
     expect(find.text('7 inscritos'), findsOneWidget);
     // showErrorSnackBar é um banner no topo com o texto do erro.
     expect(find.textContaining('Falhou'), findsNothing);
-  });
+  }
 
-  testWidgets('sair da tela para o polling', (tester) async {
+  // Caso 'sair da tela para o polling' do teste 'a seção da lista do dia se atualiza sozinha'.
+  Future<void> sairDaTelaParaOPolling(WidgetTester tester) async {
     await abrir(tester);
     final antes = pedidosDaLista();
 
@@ -113,9 +119,10 @@ void main() {
     await tester.pump(const Duration(seconds: 45));
 
     expect(pedidosDaLista(), antes);
-  });
+  }
 
-  testWidgets('tique atrasado não desfaz o fechamento', (tester) async {
+  // Caso 'tique atrasado não desfaz o fechamento' do teste 'a seção da lista do dia se atualiza sozinha'.
+  Future<void> tiqueAtrasadoNaoDesfazOFechamento(WidgetTester tester) async {
     final service = _ListServiceMock();
     DailyList hoje(String status) =>
         DailyList.fromJson(listaDeHoje(status: status));
@@ -148,5 +155,21 @@ void main() {
 
     expect(find.text('Fechada'), findsOneWidget);
     expect(find.text('Aberta'), findsNothing);
+  }
+
+  testWidgets('a seção da lista do dia se atualiza sozinha', (tester) async {
+    await aSecaoMostraContagemSituacaoEBotoes(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    await aContagemMudaSemReabrirATela(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    await falhaNoTiqueNaoMostraErroEMantemOCard(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    await sairDaTelaParaOPolling(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    await tiqueAtrasadoNaoDesfazOFechamento(tester);
   });
 }

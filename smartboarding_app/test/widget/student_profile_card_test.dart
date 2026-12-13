@@ -237,7 +237,8 @@ void main() {
     expect(tile.enabled, isFalse);
   });
 
-  testWidgets('ultimo admin nao pode ser rebaixado', (tester) async {
+  // Caso 'ultimo admin nao pode ser rebaixado' do teste 'último admin não pode ser rebaixado pela ficha'.
+  Future<void> ultimoAdminNaoPodeSerRebaixado(WidgetTester tester) async {
     await tester.pumpWidget(
       wrap(
         StudentProfileBody(
@@ -255,10 +256,11 @@ void main() {
       find.byKey(const Key('profile_role_action')),
     );
     expect(tile.enabled, isFalse);
-  });
+  }
 
-  testWidgets('admin com outro admin na lista pode ser rebaixado', (
-    tester,
+  // Caso 'admin com outro admin na lista pode ser rebaixado' do teste 'último admin não pode ser rebaixado pela ficha'.
+  Future<void> adminComOutroAdminNaListaPodeSerRebaixado(
+    WidgetTester tester,
   ) async {
     await tester.pumpWidget(
       wrap(
@@ -277,6 +279,13 @@ void main() {
       find.byKey(const Key('profile_role_action')),
     );
     expect(tile.enabled, isTrue);
+  }
+
+  testWidgets('último admin não pode ser rebaixado pela ficha', (tester) async {
+    await ultimoAdminNaoPodeSerRebaixado(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    await adminComOutroAdminNaListaPodeSerRebaixado(tester);
   });
 
   testWidgets('admin ativo nao pode ser desativado pela ficha', (tester) async {
@@ -402,26 +411,29 @@ void main() {
     return http;
   }
 
-  testWidgets('um admin so: rebaixar fica desabilitado', (tester) async {
+  // Caso 'um admin so: rebaixar fica desabilitado' do teste 'rebaixar depende de haver outro admin'.
+  Future<void> umAdminSoRebaixarFicaDesabilitado(WidgetTester tester) async {
     await abrirFicha(tester, admins: 1);
 
     final tile = tester.widget<ListTile>(
       find.byKey(const Key('profile_role_action')),
     );
     expect(tile.enabled, isFalse);
-  });
+  }
 
-  testWidgets('dois admins: rebaixar fica habilitado', (tester) async {
+  // Caso 'dois admins: rebaixar fica habilitado' do teste 'rebaixar depende de haver outro admin'.
+  Future<void> doisAdminsRebaixarFicaHabilitado(WidgetTester tester) async {
     await abrirFicha(tester, admins: 2);
 
     final tile = tester.widget<ListTile>(
       find.byKey(const Key('profile_role_action')),
     );
     expect(tile.enabled, isTrue);
-  });
+  }
 
-  testWidgets('a contagem de admins falha: rebaixar continua habilitado', (
-    tester,
+  // Caso 'a contagem de admins falha: rebaixar continua habilitado' do teste 'rebaixar depende de haver outro admin'.
+  Future<void> aContagemDeAdminsFalhaRebaixarContinuaHabilitado(
+    WidgetTester tester,
   ) async {
     await abrirFicha(tester, admins: 0, status: 500);
 
@@ -429,10 +441,11 @@ void main() {
       find.byKey(const Key('profile_role_action')),
     );
     expect(tile.enabled, isTrue);
-  });
+  }
 
-  testWidgets('a ficha nunca baixa a tabela de usuários pra contar admins', (
-    tester,
+  // Caso 'a ficha nunca baixa a tabela de usuários pra contar admins' do teste 'rebaixar depende de haver outro admin'.
+  Future<void> aFichaNuncaBaixaATabelaDeUsuariosPraContarAdmins(
+    WidgetTester tester,
   ) async {
     final http = await abrirFicha(tester, admins: 2);
 
@@ -441,6 +454,19 @@ void main() {
       http.requests.map((r) => r.path),
       contains('/api/users/admins/count'),
     );
+  }
+
+  testWidgets('rebaixar depende de haver outro admin', (tester) async {
+    await umAdminSoRebaixarFicaDesabilitado(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    await doisAdminsRebaixarFicaHabilitado(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    await aContagemDeAdminsFalhaRebaixarContinuaHabilitado(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    await aFichaNuncaBaixaATabelaDeUsuariosPraContarAdmins(tester);
   });
 
   testWidgets('mudar o papel avisa quem abriu a folha', (tester) async {
