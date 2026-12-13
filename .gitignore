@@ -13,6 +13,11 @@
 *.env.bak*
 .env.*.bak
 
+# .env real de qualquer pasta (o da API ja e ignorado la; este cobre a raiz e
+# qualquer outro lugar onde alguem crie o de producao). Os *.example seguem versionados.
+**/.env
+**/.env.prod
+
 # Config de build local do app: guarda o client ID do Google da maquina/projeto.
 # Nao e segredo, mas varia por ambiente e por isso nao entra no repo.
 smartboarding_app/dart_defines.local.json

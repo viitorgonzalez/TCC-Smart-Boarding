@@ -26,8 +26,12 @@ O aplicativo cuida só da interface e conversa com a API por HTTPS/JSON com JWT.
 as regras de negócio, é a única que acessa o banco e fala com os serviços externos de notificação
 (Firebase Cloud Messaging), e-mail (Resend) e cálculo de rotas (OSRM). O aplicativo acessa direto
 apenas o que não envolve dados do sistema: mapas do OpenStreetMap, ViaCEP, OSRM (para desenhar o
-caminho da rota pelas ruas) e o login do Google. Nenhuma falha desses serviços
-externos impede o aluno de se cadastrar ou de entrar na lista.
+caminho da rota pelas ruas) e o login do Google.
+
+Nenhuma falha em serviço externo impede o aluno de terminar o cadastro ou de entrar na lista:
+quando o ViaCEP ou o OSRM não responde, o sistema só deixa de preencher a informação
+correspondente e segue funcionando. Se o login com Google falhar, o cadastro com e-mail e senha
+continua disponível.
 
 ## Pré-requisitos
 
@@ -63,6 +67,8 @@ Detalhes em [`smartboarding-api/src/main/resources/db/seed/README.md`](smartboar
 
 ### 2. Aplicativo
 
+O `./run-local.sh` deixa a API em primeiro plano. Abra **outro terminal na raiz do repositório**:
+
 ```bash
 cd smartboarding_app
 flutter pub get
@@ -91,8 +97,12 @@ Para ativar o Firebase Cloud Messaging, siga
 # App (de dentro de smartboarding_app/)
 flutter analyze
 flutter test --coverage && ./scripts/coverage-gate.sh
-flutter test integration_test/ --dart-define=API_BASE_URL=http://10.0.2.2:8080   # e2e: API e emulador rodando
+flutter test integration_test/ --dart-define=API_BASE_URL=http://10.0.2.2:8080   # e2e
 ```
+
+O e2e precisa da API local (perfil `dev`), de um emulador rodando e de uma **lista aberta hoje**
+para a rota do aluno. A lista só é criada de segunda a sexta, depois do horário de abertura da
+rota; no fim de semana, ou antes da abertura, o teste falha.
 
 O CI (`.github/workflows/ci.yml`) roda em todo PR:
 
