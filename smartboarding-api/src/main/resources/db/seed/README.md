@@ -31,7 +31,7 @@ o `V9__seed_student_addresses.sql` completa, por `UPDATE`, o endereco de todos o
 `helena@student.com`**, que fica sem endereco **de proposito**: e a conta para mostrar o aviso de
 perfil incompleto na demonstracao (monografia 4.7.4). Ela esta fora da lista do dia, entao o aviso
 aparece na "Lista de hoje" no lugar do botao "Entrar na lista". O `V9` so preenche quem ainda esta
-sem CEP. O `SeedProfilesIT` sobe o banco com o seed e confere as duas coisas.
+sem CEP. O `DevSeedIT` sobe o banco com o seed e confere as duas coisas.
 
 ## Nao edite o `.sql` depois de aplicado
 

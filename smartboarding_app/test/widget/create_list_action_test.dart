@@ -24,15 +24,17 @@ Future<void> tocarCriar(
 }
 
 void main() {
-  testWidgets('no horário, cria sem perguntar motivo', (tester) async {
+  // Caso 'no horário, cria sem perguntar motivo' do teste 'criar lista pede motivo só fora do horário'.
+  Future<void> noHorarioCriaSemPerguntarMotivo(WidgetTester tester) async {
     String? resultado;
     await tocarCriar(tester, '16:00:00', (r) => resultado = r);
 
     expect(find.byType(AlertDialog), findsNothing);
     expect(resultado, '');
-  });
+  }
 
-  testWidgets('fora do horário, pede o motivo', (tester) async {
+  // Caso 'fora do horário, pede o motivo' do teste 'criar lista pede motivo só fora do horário'.
+  Future<void> foraDoHorarioPedeOMotivo(WidgetTester tester) async {
     String? resultado;
     await tocarCriar(tester, '09:00:00', (r) => resultado = r);
 
@@ -42,22 +44,39 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(resultado, 'Ônibus extra hoje');
-  });
+  }
 
-  testWidgets('fora do horário, cancelar não cria', (tester) async {
+  // Caso 'fora do horário, cancelar não cria' do teste 'criar lista pede motivo só fora do horário'.
+  Future<void> foraDoHorarioCancelarNaoCria(WidgetTester tester) async {
     String? resultado = 'não respondeu';
     await tocarCriar(tester, '09:00:00', (r) => resultado = r);
     await tester.tap(find.text('Cancelar'));
     await tester.pumpAndSettle();
 
     expect(resultado, isNull);
-  });
+  }
 
-  testWidgets('rota sem horário de fechamento não pede motivo', (tester) async {
+  // Caso 'rota sem horário de fechamento não pede motivo' do teste 'criar lista pede motivo só fora do horário'.
+  Future<void> rotaSemHorarioDeFechamentoNaoPedeMotivo(
+    WidgetTester tester,
+  ) async {
     String? resultado;
     await tocarCriar(tester, '', (r) => resultado = r);
 
     expect(find.byType(AlertDialog), findsNothing);
     expect(resultado, '');
+  }
+
+  testWidgets('criar lista pede motivo só fora do horário', (tester) async {
+    await noHorarioCriaSemPerguntarMotivo(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    await foraDoHorarioPedeOMotivo(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    await foraDoHorarioCancelarNaoCria(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    await rotaSemHorarioDeFechamentoNaoPedeMotivo(tester);
   });
 }

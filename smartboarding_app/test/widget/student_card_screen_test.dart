@@ -52,21 +52,30 @@ void main() {
       .map((t) => t.data ?? '')
       .join(' | ');
 
-  testWidgets('mostra nome, instituicao e curso', (tester) async {
+  // Caso 'mostra nome, instituicao e curso' do teste 'carteirinha mostra identificação e endereço'.
+  Future<void> mostraNomeInstituicaoECurso(WidgetTester tester) async {
     await montar(tester);
 
     expect(find.text('Fernanda Lima Souza'), findsOneWidget);
     expect(find.text('UNIFOR-MG — Formiga'), findsOneWidget);
     expect(find.text('Engenharia de Software'), findsOneWidget);
-  });
+  }
 
-  testWidgets('mostra rua, numero e bairro', (tester) async {
+  // Caso 'mostra rua, numero e bairro' do teste 'carteirinha mostra identificação e endereço'.
+  Future<void> mostraRuaNumeroEBairro(WidgetTester tester) async {
     await montar(tester);
 
     expect(
       find.text('Av. Dr. Arnaldo de Senna, 328 — Água Vermelha'),
       findsOneWidget,
     );
+  }
+
+  testWidgets('carteirinha mostra identificação e endereço', (tester) async {
+    await mostraNomeInstituicaoECurso(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    await mostraRuaNumeroEBairro(tester);
   });
 
   testWidgets('nao expoe CEP, cidade nem e-mail', (tester) async {
@@ -103,15 +112,24 @@ void main() {
     expect(todoOTexto(tester).toLowerCase(), contains('não é documento'));
   });
 
-  testWidgets('curso vazio nao deixa rotulo orfao', (tester) async {
+  // Caso 'curso vazio nao deixa rotulo orfao' do teste 'carteirinha sem rótulo órfão'.
+  Future<void> cursoVazioNaoDeixaRotuloOrfao(WidgetTester tester) async {
     await montar(tester, me: aluno(course: null));
 
     expect(find.text('Curso'), findsNothing);
-  });
+  }
 
-  testWidgets('sem instituicao nao deixa rotulo orfao', (tester) async {
+  // Caso 'sem instituicao nao deixa rotulo orfao' do teste 'carteirinha sem rótulo órfão'.
+  Future<void> semInstituicaoNaoDeixaRotuloOrfao(WidgetTester tester) async {
     await montar(tester, me: aluno(institution: null));
 
     expect(find.text('Instituição'), findsNothing);
+  }
+
+  testWidgets('carteirinha sem rótulo órfão', (tester) async {
+    await cursoVazioNaoDeixaRotuloOrfao(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    await semInstituicaoNaoDeixaRotuloOrfao(tester);
   });
 }

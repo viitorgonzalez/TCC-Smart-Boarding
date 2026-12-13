@@ -9,11 +9,14 @@ void main() {
 
   late FakeHttpAdapter http;
 
-  setUp(() async {
+  Future<void> antesDeCadaCaso() async {
     http = await installFakeHttp(token: 'jwt');
-  });
+  }
 
-  test('lista usa o endpoint do aluno', () async {
+  setUp(antesDeCadaCaso);
+
+  // Caso 'lista usa o endpoint do aluno' do teste 'relatórios do aluno usam o endpoint do aluno'.
+  Future<void> listaUsaOEndpointDoAluno() async {
     http.on(
       'GET',
       '/api/me/reports',
@@ -29,9 +32,10 @@ void main() {
     expect(reports.single.routeName, 'Rota Universitária');
     expect(reports.single.listDate, '2026-10-14');
     expect(reports.single.totalEntries, 4);
-  });
+  }
 
-  test('detalhe traz direções, passageiros e veículos', () async {
+  // Caso 'detalhe traz direções, passageiros e veículos' do teste 'relatórios do aluno usam o endpoint do aluno'.
+  Future<void> detalheTrazDirecoesPassageirosEVeiculos() async {
     http.on('GET', '/api/me/reports/r1', body: {'data': detalheDoAluno});
 
     final report = await ReportService().getMyReport('r1');
@@ -45,5 +49,11 @@ void main() {
     expect(report.vehicles.single.label, 'Van 01');
     expect(report.vehicles.single.capacity, 15);
     expect(report.capacityShortfall, 0);
+  }
+
+  test('relatórios do aluno usam o endpoint do aluno', () async {
+    await listaUsaOEndpointDoAluno();
+    await antesDeCadaCaso();
+    await detalheTrazDirecoesPassageirosEVeiculos();
   });
 }

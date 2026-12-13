@@ -28,14 +28,17 @@ void main() {
   late _ListServiceMock service;
   late StudentListProvider provider;
 
-  setUp(() async {
+  Future<void> antesDeCadaCaso() async {
     service = _ListServiceMock();
     when(() => service.getTodayLists()).thenAnswer((_) async => [lista()]);
     provider = StudentListProvider(service)..setUserEmail('aluno@edu.br');
     await provider.load();
-  });
+  }
 
-  test('refresh não passa por carregando', () async {
+  setUp(antesDeCadaCaso);
+
+  // Caso 'refresh não passa por carregando' do teste 'refresh da lista do aluno sem piscar'.
+  Future<void> refreshNaoPassaPorCarregando() async {
     final estados = <AsyncValue>[];
     provider.addListener(() => estados.add(provider.state));
     when(
@@ -45,9 +48,10 @@ void main() {
     await provider.refresh();
 
     expect(estados.whereType<AsyncLoading>(), isEmpty);
-  });
+  }
 
-  test('refresh troca a contagem', () async {
+  // Caso 'refresh troca a contagem' do teste 'refresh da lista do aluno sem piscar'.
+  Future<void> refreshTrocaAContagem() async {
     when(
       () => service.getTodayLists(),
     ).thenAnswer((_) async => [lista(total: 4)]);
@@ -55,17 +59,19 @@ void main() {
     await provider.refresh();
 
     expect(dados(provider).single.list.totalEntries, 4);
-  });
+  }
 
-  test('falha no tique mantém os dados', () async {
+  // Caso 'falha no tique mantém os dados' do teste 'refresh da lista do aluno sem piscar'.
+  Future<void> falhaNoTiqueMantemOsDados() async {
     when(() => service.getTodayLists()).thenThrow(Exception('sem rede'));
 
     await provider.refresh();
 
     expect(dados(provider).single.list.totalEntries, 3);
-  });
+  }
 
-  test('tique atrasado não desfaz a entrada', () async {
+  // Caso 'tique atrasado não desfaz a entrada' do teste 'refresh da lista do aluno sem piscar'.
+  Future<void> tiqueAtrasadoNaoDesfazAEntrada() async {
     final tiqueLento = Completer<List<DailyList>>();
     when(() => service.getTodayLists()).thenAnswer((_) => tiqueLento.future);
     final tique = provider.refresh();
@@ -83,9 +89,10 @@ void main() {
 
     expect(dados(provider).single.isEnrolled, isTrue);
     expect(dados(provider).single.list.totalEntries, 4);
-  });
+  }
 
-  test('refresh sem dado ainda faz a carga normal', () async {
+  // Caso 'refresh sem dado ainda faz a carga normal' do teste 'refresh da lista do aluno sem piscar'.
+  Future<void> refreshSemDadoAindaFazACargaNormal() async {
     // Sem dado na tela, o tique é a carga normal: sem sessão, o mesmo erro.
     final semDado = StudentListProvider(service);
     clearInteractions(service);
@@ -94,5 +101,17 @@ void main() {
 
     expect(semDado.state, isA<AsyncError>());
     verifyNever(() => service.getTodayLists());
+  }
+
+  test('refresh da lista do aluno sem piscar', () async {
+    await refreshNaoPassaPorCarregando();
+    await antesDeCadaCaso();
+    await refreshTrocaAContagem();
+    await antesDeCadaCaso();
+    await falhaNoTiqueMantemOsDados();
+    await antesDeCadaCaso();
+    await tiqueAtrasadoNaoDesfazAEntrada();
+    await antesDeCadaCaso();
+    await refreshSemDadoAindaFazACargaNormal();
   });
 }

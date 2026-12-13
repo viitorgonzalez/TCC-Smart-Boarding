@@ -11,17 +11,20 @@ void main() {
 
   late FakeHttpAdapter http;
 
-  setUp(() async {
+  Future<void> antesDeCadaCaso() async {
     http = await installFakeHttp(token: 'jwt');
     http.on('GET', '/api/me/reports/r1', body: {'data': detalheDoAluno});
-  });
+  }
+
+  setUp(antesDeCadaCaso);
 
   Future<void> abrir(WidgetTester tester, Widget tela) async {
     await tester.pumpWidget(MaterialApp(home: tela));
     await tester.pumpAndSettle();
   }
 
-  testWidgets('lista mostra data, rota e total', (tester) async {
+  // Caso 'lista mostra data, rota e total' do teste 'relatórios do aluno: lista e detalhe'.
+  Future<void> listaMostraDataRotaETotal(WidgetTester tester) async {
     http.on(
       'GET',
       '/api/me/reports',
@@ -35,17 +38,19 @@ void main() {
     expect(find.text('Rota Universitária'), findsOneWidget);
     expect(find.textContaining('14/10/2026'), findsOneWidget);
     expect(find.textContaining('4 inscritos'), findsOneWidget);
-  });
+  }
 
-  testWidgets('lista vazia explica a janela de 7 dias', (tester) async {
+  // Caso 'lista vazia explica a janela de 7 dias' do teste 'relatórios do aluno: lista e detalhe'.
+  Future<void> listaVaziaExplicaAJanelaDe7Dias(WidgetTester tester) async {
     http.on('GET', '/api/me/reports', body: {'data': []});
 
     await abrir(tester, const StudentReportsScreen());
 
     expect(find.text('Nenhum relatório nos últimos 7 dias'), findsOneWidget);
-  });
+  }
 
-  testWidgets('tocar num relatório abre o detalhe', (tester) async {
+  // Caso 'tocar num relatório abre o detalhe' do teste 'relatórios do aluno: lista e detalhe'.
+  Future<void> tocarNumRelatorioAbreODetalhe(WidgetTester tester) async {
     http.on(
       'GET',
       '/api/me/reports',
@@ -59,10 +64,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(StudentReportDetailScreen), findsOneWidget);
-  });
+  }
 
-  testWidgets('detalhe mostra direções, passageiros e veículos', (
-    tester,
+  // Caso 'detalhe mostra direções, passageiros e veículos' do teste 'relatórios do aluno: lista e detalhe'.
+  Future<void> detalheMostraDirecoesPassageirosEVeiculos(
+    WidgetTester tester,
   ) async {
     await abrir(tester, const StudentReportDetailScreen(reportId: 'r1'));
 
@@ -74,16 +80,18 @@ void main() {
     expect(find.byTooltip('Incluído pelo admin'), findsOneWidget);
     await tester.scrollUntilVisible(find.textContaining('Van 01'), 200);
     expect(find.textContaining('15 lugares'), findsOneWidget);
-  });
+  }
 
-  testWidgets('detalhe não mostra e-mail', (tester) async {
+  // Caso 'detalhe não mostra e-mail' do teste 'relatórios do aluno: lista e detalhe'.
+  Future<void> detalheNaoMostraEMail(WidgetTester tester) async {
     await abrir(tester, const StudentReportDetailScreen(reportId: 'r1'));
 
     expect(find.textContaining('@'), findsNothing);
-  });
+  }
 
-  testWidgets('relatório fora do alcance mostra erro sem quebrar', (
-    tester,
+  // Caso 'relatório fora do alcance mostra erro sem quebrar' do teste 'relatórios do aluno: lista e detalhe'.
+  Future<void> relatorioForaDoAlcanceMostraErroSemQuebrar(
+    WidgetTester tester,
   ) async {
     http.on(
       'GET',
@@ -95,5 +103,29 @@ void main() {
     await abrir(tester, const StudentReportDetailScreen(reportId: 'r2'));
 
     expect(find.text('Relatório não encontrado.'), findsOneWidget);
+  }
+
+  testWidgets('relatórios do aluno: lista e detalhe', (tester) async {
+    await listaMostraDataRotaETotal(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    await antesDeCadaCaso();
+    await listaVaziaExplicaAJanelaDe7Dias(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    await antesDeCadaCaso();
+    await tocarNumRelatorioAbreODetalhe(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    await antesDeCadaCaso();
+    await detalheMostraDirecoesPassageirosEVeiculos(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    await antesDeCadaCaso();
+    await detalheNaoMostraEMail(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    await antesDeCadaCaso();
+    await relatorioForaDoAlcanceMostraErroSemQuebrar(tester);
   });
 }

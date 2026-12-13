@@ -109,8 +109,8 @@ class NotificationControllerTest extends WebMvcTestSupport {
         mvc.perform(get("/api/notifications")).andExpect(status().isUnauthorized());
     }
 
-    @Test
-    void publicarRepassaTituloCorpoRotaEDuracao() throws Exception {
+    // Caso do teste envioManualDeAviso().
+    private void publicarRepassaTituloCorpoRotaEDuracao() throws Exception {
         when(publishNotificationUseCase.publish(any(), any(), any(), any(), any()))
                 .thenReturn(aviso());
 
@@ -129,8 +129,8 @@ class NotificationControllerTest extends WebMvcTestSupport {
 
     // RF14 / Tabela 4.12 (UC09, passo 3): "escolher se o envio é geral ou para
     // uma rota". Sem rota, o aviso é geral (RN20): vale para todos.
-    @Test
-    void avisoSemRotaEGeral() throws Exception {
+    // Caso do teste envioManualDeAviso().
+    private void avisoSemRotaEGeral() throws Exception {
         when(publishNotificationUseCase.publish(any(), any(), any(), any(), any()))
                 .thenReturn(aviso());
 
@@ -146,8 +146,8 @@ class NotificationControllerTest extends WebMvcTestSupport {
 
     // Monografia 4.7: cada administrador só mexe nas rotas que atendem às
     // instituições que ele administra; aviso de rota alheia é recusado.
-    @Test
-    void avisoParaRotaQueOAdminNaoAdministraERecusado() throws Exception {
+    // Caso do teste envioManualDeAviso().
+    private void avisoParaRotaQueOAdminNaoAdministraERecusado() throws Exception {
         doThrow(new ForbiddenException("NOT_YOUR_ROUTE", "Essa rota não é sua."))
                 .when(guard).ownsRoute(any(), eq(ROUTE_ID));
 
@@ -161,8 +161,8 @@ class NotificationControllerTest extends WebMvcTestSupport {
         verify(publishNotificationUseCase, never()).publish(any(), any(), any(), any(), any());
     }
 
-    @Test
-    void avisoSemTituloERecusado() throws Exception {
+    // Caso do teste envioManualDeAviso().
+    private void avisoSemTituloERecusado() throws Exception {
         mvc.perform(post("/api/notifications/broadcast").with(admin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -193,5 +193,22 @@ class NotificationControllerTest extends WebMvcTestSupport {
 
         verify(publishNotificationUseCase).deleteAll(
                 List.of(STUDENT_ID, ADMIN_ID));
+    }
+
+    @Test
+    void envioManualDeAviso() throws Exception {
+        publicarRepassaTituloCorpoRotaEDuracao();
+        novoCaso();
+        avisoSemRotaEGeral();
+        novoCaso();
+        avisoParaRotaQueOAdminNaoAdministraERecusado();
+        novoCaso();
+        avisoSemTituloERecusado();
+    }
+
+    /** Volta ao estado de um teste novo: o caso seguinte não herda mocks nem estado. */
+    private void novoCaso() throws Exception {
+        org.mockito.Mockito.reset(publishNotificationUseCase, listNotificationsUseCase, userRepository, guard);
+        setUp();
     }
 }

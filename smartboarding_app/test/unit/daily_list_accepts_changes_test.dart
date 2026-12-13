@@ -29,7 +29,8 @@ void avancarRelogio(Duration quanto) {
 }
 
 void main() {
-  test('campoDaApiDecide', () {
+  // Caso 'campoDaApiDecide' do teste 'quem decide é o campo acceptingEntries da API'.
+  void campoDaApiDecide() {
     expect(
       lista(closeTime: '23:59:00', acceptingEntries: false).acceptsChanges,
       isFalse,
@@ -39,17 +40,25 @@ void main() {
       lista(closeTime: '00:00:00', acceptingEntries: true).acceptsChanges,
       isTrue,
     );
-  });
+  }
 
-  test('semCampoFalhaFechado', () {
+  // Caso 'semCampoFalhaFechado' do teste 'quem decide é o campo acceptingEntries da API'.
+  void semCampoFalhaFechado() {
     expect(lista(closeTime: '23:59:00').acceptsChanges, isFalse);
-  });
+  }
 
-  test('lista fechada não aceita, mesmo com o campo verdadeiro', () {
+  // Caso 'lista fechada não aceita, mesmo com o campo verdadeiro' do teste 'quem decide é o campo acceptingEntries da API'.
+  void listaFechadaNaoAceitaMesmoComOCampoVerdadeiro() {
     expect(
       lista(status: 'CLOSED', acceptingEntries: true).acceptsChanges,
       isFalse,
     );
+  }
+
+  test('quem decide é o campo acceptingEntries da API', () async {
+    campoDaApiDecide();
+    semCampoFalhaFechado();
+    listaFechadaNaoAceitaMesmoComOCampoVerdadeiro();
   });
 
   test('listaNormalEncerraAoPassarDoHorario', () {

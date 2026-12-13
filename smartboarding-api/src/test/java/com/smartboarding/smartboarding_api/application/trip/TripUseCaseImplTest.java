@@ -191,8 +191,8 @@ class TripUseCaseImplTest {
                         .toList());
     }
 
-    @Test
-    void marcarOUltimoPontoDaIdaViraAVoltaSozinho() {
+    // Caso do teste trocaDaIdaParaAVolta().
+    private void marcarOUltimoPontoDaIdaViraAVoltaSozinho() {
         rotaComDoisPontos();
         when(dailyListRepository.findById(LIST_ID))
                 .thenReturn(Optional.of(listWith(NOW.minusMinutes(30), null)));
@@ -204,8 +204,8 @@ class TripUseCaseImplTest {
         assertThat(result.getTripFinishedAt()).isNull();
     }
 
-    @Test
-    void idaIncompletaNaoViraVolta() {
+    // Caso do teste trocaDaIdaParaAVolta().
+    private void idaIncompletaNaoViraVolta() {
         rotaComDoisPontos();
         when(dailyListRepository.findById(LIST_ID))
                 .thenReturn(Optional.of(listWith(NOW.minusMinutes(30), null)));
@@ -216,8 +216,8 @@ class TripUseCaseImplTest {
         assertThat(result.getOutboundFinishedAt()).isNull();
     }
 
-    @Test
-    void aMesmaParadaEMarcadaDeNovoNaVolta() {
+    // Caso do teste trocaDaIdaParaAVolta().
+    private void aMesmaParadaEMarcadaDeNovoNaVolta() {
         rotaComDoisPontos();
         var comIdaPronta = listWith(NOW.minusHours(2), null);
         comIdaPronta.setOutboundFinishedAt(NOW.minusMinutes(10));
@@ -233,8 +233,8 @@ class TripUseCaseImplTest {
         assertThat(captor.getValue().getLeg()).isEqualTo(TripLeg.RETURN);
     }
 
-    @Test
-    void marcarOUltimoPontoDaVoltaEncerraODia() {
+    // Caso do teste trocaDaIdaParaAVolta().
+    private void marcarOUltimoPontoDaVoltaEncerraODia() {
         rotaComDoisPontos();
         var naVolta = listWith(NOW.minusHours(3), null);
         naVolta.setOutboundFinishedAt(NOW.minusHours(1));
@@ -246,8 +246,8 @@ class TripUseCaseImplTest {
         assertThat(result.getTripFinishedAt()).isEqualTo(NOW);
     }
 
-    @Test
-    void avisoDaVoltaSeDistingueDoDaIda() {
+    // Caso do teste trocaDaIdaParaAVolta().
+    private void avisoDaVoltaSeDistingueDoDaIda() {
         rotaComDoisPontos();
         var naVolta = listWith(NOW.minusHours(3), null);
         naVolta.setOutboundFinishedAt(NOW.minusHours(1));
@@ -333,8 +333,8 @@ class TripUseCaseImplTest {
 
     // RF13 / UC do trajeto: cada ação avisa os inscritos, inclusive as que o
     // sistema dispara sozinho ao marcar o último ponto de cada perna.
-    @Test
-    void idaConcluidaAvisaOsInscritos() {
+    // Caso do teste fimDeCadaPernaAvisaOsInscritos().
+    private void idaConcluidaAvisaOsInscritos() {
         rotaComDoisPontos();
         when(dailyListRepository.findById(LIST_ID))
                 .thenReturn(Optional.of(listWith(NOW.minusMinutes(30), null)));
@@ -345,8 +345,8 @@ class TripUseCaseImplTest {
         verify(publishNotificationUseCase).publishForList(eq("Ida concluída"), anyString(), daListaDoTrajeto(), anyInt());
     }
 
-    @Test
-    void fimPeloUltimoPontoDaVoltaAvisaOsInscritos() {
+    // Caso do teste fimDeCadaPernaAvisaOsInscritos().
+    private void fimPeloUltimoPontoDaVoltaAvisaOsInscritos() {
         rotaComDoisPontos();
         var naVolta = listWith(NOW.minusHours(3), null);
         naVolta.setOutboundFinishedAt(NOW.minusHours(1));
@@ -356,5 +356,31 @@ class TripUseCaseImplTest {
         useCase.checkpoint(LIST_ID, MAIN_STOP);
 
         verify(publishNotificationUseCase).publishForList(eq("Trajeto finalizado"), anyString(), daListaDoTrajeto(), anyInt());
+    }
+
+    @Test
+    void trocaDaIdaParaAVolta() throws Exception {
+        marcarOUltimoPontoDaIdaViraAVoltaSozinho();
+        novoCaso();
+        idaIncompletaNaoViraVolta();
+        novoCaso();
+        aMesmaParadaEMarcadaDeNovoNaVolta();
+        novoCaso();
+        marcarOUltimoPontoDaVoltaEncerraODia();
+        novoCaso();
+        avisoDaVoltaSeDistingueDoDaIda();
+    }
+
+    @Test
+    void fimDeCadaPernaAvisaOsInscritos() throws Exception {
+        idaConcluidaAvisaOsInscritos();
+        novoCaso();
+        fimPeloUltimoPontoDaVoltaAvisaOsInscritos();
+    }
+
+    /** Volta ao estado de um teste novo: o caso seguinte não herda mocks nem estado. */
+    private void novoCaso() throws Exception {
+        org.mockito.Mockito.reset(dailyListRepository, stopRepository, checkpointRepository, publishNotificationUseCase, routeTiming);
+        setUp();
     }
 }

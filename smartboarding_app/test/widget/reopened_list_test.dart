@@ -57,23 +57,28 @@ Color? _corDoHorario(WidgetTester tester, String horario) =>
 void main() {
   // O horário de fechamento já passou: o rótulo grande diz "Fechou às", em
   // cinza como na lista fechada, e só a faixa de baixo conta que ainda aceita.
-  testWidgets('listaReabertaMostraFechouAsEmCinza', (tester) async {
+  // Caso 'listaReabertaMostraFechouAsEmCinza' do teste 'lista reaberta depois do horário'.
+  Future<void> listaReabertaMostraFechouAsEmCinza(WidgetTester tester) async {
     await _card(tester, _foraDoHorario);
 
     expect(find.text('FECHOU ÀS'), findsOneWidget);
     expect(find.text('FECHA ÀS'), findsNothing);
     expect(_corDoHorario(tester, '09:00'), AppColors.textSecondary);
-  });
+  }
 
   // Figura 5.3: lista aberta antes do horário continua "FECHA ÀS" em destaque.
-  testWidgets('listaNoHorarioContinuaComoNaFigura53', (tester) async {
+  // Caso 'listaNoHorarioContinuaComoNaFigura53' do teste 'lista reaberta depois do horário'.
+  Future<void> listaNoHorarioContinuaComoNaFigura53(WidgetTester tester) async {
     await _card(tester, {..._foraDoHorario, 'closeTime': '16:00:00'});
 
     expect(find.text('FECHA ÀS'), findsOneWidget);
     expect(_corDoHorario(tester, '16:00'), AppColors.deepTeal);
-  });
+  }
 
-  testWidgets('cardMostraEntrarNaListaReabertaDepoisDoHorario', (tester) async {
+  // Caso 'cardMostraEntrarNaListaReabertaDepoisDoHorario' do teste 'lista reaberta depois do horário'.
+  Future<void> cardMostraEntrarNaListaReabertaDepoisDoHorario(
+    WidgetTester tester,
+  ) async {
     await _card(tester, _foraDoHorario);
 
     expect(find.text('Entrar na lista'), findsOneWidget);
@@ -84,9 +89,10 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('Inscrições encerradas'), findsNothing);
-  });
+  }
 
-  testWidgets('bannerDaHomeComListaReaberta', (tester) async {
+  // Caso 'bannerDaHomeComListaReaberta' do teste 'lista reaberta depois do horário'.
+  Future<void> bannerDaHomeComListaReaberta(WidgetTester tester) async {
     final http = await installFakeHttp(token: 'jwt-de-teste');
     http.on(
       'GET',
@@ -135,5 +141,18 @@ void main() {
 
     expect(find.text('Você ainda não entrou'), findsOneWidget);
     expect(find.text('Lista fechada'), findsNothing);
+  }
+
+  testWidgets('lista reaberta depois do horário', (tester) async {
+    await listaReabertaMostraFechouAsEmCinza(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    await listaNoHorarioContinuaComoNaFigura53(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    await cardMostraEntrarNaListaReabertaDepoisDoHorario(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    await bannerDaHomeComListaReaberta(tester);
   });
 }

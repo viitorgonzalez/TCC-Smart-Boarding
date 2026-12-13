@@ -199,7 +199,8 @@ void main() {
     expect(find.text('Para qual rota?'), findsOneWidget);
   });
 
-  testWidgets('o atalho marca so os inutilizaveis', (tester) async {
+  // Caso 'o atalho marca so os inutilizaveis' do teste 'atalho de inutilizáveis'.
+  Future<void> oAtalhoMarcaSoOsInutilizaveis(WidgetTester tester) async {
     await abrir(
       tester,
       codigos: [
@@ -220,12 +221,20 @@ void main() {
       tester.widget<Checkbox>(find.byKey(const Key('check_vivo'))).value,
       isFalse,
     );
-  });
+  }
 
-  testWidgets('sem inutilizavel, o atalho nao aparece', (tester) async {
+  // Caso 'sem inutilizavel, o atalho nao aparece' do teste 'atalho de inutilizáveis'.
+  Future<void> semInutilizavelOAtalhoNaoAparece(WidgetTester tester) async {
     await abrir(tester, codigos: [codigo()]);
 
     expect(find.byKey(const Key('select_unusable')), findsNothing);
+  }
+
+  testWidgets('atalho de inutilizáveis', (tester) async {
+    await oAtalhoMarcaSoOsInutilizaveis(tester);
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    await semInutilizavelOAtalhoNaoAparece(tester);
   });
 
   testWidgets('segurar entra na selecao', (tester) async {
