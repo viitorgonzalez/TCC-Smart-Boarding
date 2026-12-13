@@ -2,7 +2,7 @@
     <!-- Android 13+: o push só aparece com a permissão que o app pede depois do login. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
-        android:label="smartboarding_app"
+        android:label="Smart Boarding"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <!-- Push com o app em segundo plano ou fechado cai no mesmo canal do app aberto. -->
