@@ -16,6 +16,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import com.smartboarding.smartboarding_api.infrastructure.web.common.AdminGuard;
+import com.smartboarding.smartboarding_api.shared.exception.ForbiddenException;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -26,6 +28,7 @@ import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -55,6 +58,7 @@ class NotificationControllerTest extends WebMvcTestSupport {
     @MockitoBean PublishNotificationUseCase publishNotificationUseCase;
     @MockitoBean ListNotificationsUseCase listNotificationsUseCase;
     @MockitoBean UserRepositoryPort userRepository;
+    @MockitoBean AdminGuard guard;
 
     @BeforeEach
     void setUp() {
@@ -123,14 +127,36 @@ class NotificationControllerTest extends WebMvcTestSupport {
                 ROUTE_ID, 4, ADMIN_ID);
     }
 
+    // RF14 / Tabela 4.12 (UC09, passo 3): "escolher se o envio é geral ou para
+    // uma rota". Sem rota, o aviso é geral (RN20): vale para todos.
     @Test
-    void avisoSemRotaERecusado() throws Exception {
+    void avisoSemRotaEGeral() throws Exception {
+        when(publishNotificationUseCase.publish(any(), any(), any(), any(), any()))
+                .thenReturn(aviso());
+
         mvc.perform(post("/api/notifications/broadcast").with(admin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"title":"Atraso","body":"corpo"}"""))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
+                                {"title":"Feriado","body":"Sem transporte amanhã","durationHours":24}"""))
+                .andExpect(status().isOk());
+
+        verify(publishNotificationUseCase).publish("Feriado", "Sem transporte amanhã", null, 24, ADMIN_ID);
+        verify(guard, never()).ownsRoute(any(), any());
+    }
+
+    // Monografia 4.7: cada administrador só mexe nas rotas que atendem às
+    // instituições que ele administra; aviso de rota alheia é recusado.
+    @Test
+    void avisoParaRotaQueOAdminNaoAdministraERecusado() throws Exception {
+        doThrow(new ForbiddenException("NOT_YOUR_ROUTE", "Essa rota não é sua."))
+                .when(guard).ownsRoute(any(), eq(ROUTE_ID));
+
+        mvc.perform(post("/api/notifications/broadcast").with(admin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"Atraso","body":"corpo","routeId":"bbbbbbbb-0000-0000-0000-000000000001"}"""))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("NOT_YOUR_ROUTE"));
 
         verify(publishNotificationUseCase, never()).publish(any(), any(), any(), any(), any());
     }
