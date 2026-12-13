@@ -2,6 +2,7 @@ package com.smartboarding.smartboarding_api;
 
 import com.smartboarding.smartboarding_api.domain.list.entity.DailyList;
 import com.smartboarding.smartboarding_api.domain.list.port.out.DailyListRepositoryPort;
+import com.smartboarding.smartboarding_api.domain.notification.port.in.ListNotificationsUseCase;
 import com.smartboarding.smartboarding_api.domain.notification.port.in.PublishNotificationUseCase;
 import com.smartboarding.smartboarding_api.domain.notification.port.in.RegisterDeviceTokenUseCase;
 import com.smartboarding.smartboarding_api.domain.notification.port.in.RemoveDeviceTokenUseCase;
@@ -63,6 +64,7 @@ class PushAudienceIT {
     @Autowired RegisterDeviceTokenUseCase registerDeviceToken;
     @Autowired RemoveDeviceTokenUseCase removeDeviceToken;
     @Autowired DeviceTokenRepositoryPort deviceTokenRepository;
+    @Autowired ListNotificationsUseCase listNotifications;
 
     @BeforeEach
     void cenario() {
@@ -100,6 +102,16 @@ class PushAudienceIT {
         assertThat(tokensDoPush("Atraso na rota"))
                 .contains("t-inscrito", "t-membro")
                 .doesNotContain("t-outra-rota");
+    }
+
+    /** RF14 / Tabela 4.12: o envio geral chega a todos, de qualquer rota (RN20). */
+    @Test
+    void avisoGeralChegaATodasAsRotas() {
+        publishNotificationUseCase.publish("Feriado", "Sem transporte amanhã", null, 24, null);
+
+        assertThat(tokensDoPush("Feriado")).contains("t-inscrito", "t-membro", "t-outra-rota");
+        assertThat(listNotifications.listFor(UUID.fromString(DE_OUTRA_ROTA)))
+                .extracting(n -> n.getTitle()).contains("Feriado");
     }
 
     @Test

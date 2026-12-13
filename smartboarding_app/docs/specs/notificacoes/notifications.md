@@ -25,7 +25,11 @@ de aparelho continua vendo na caixa de entrada depois.
 - No envio por rota (`BroadcastScreen`), o prazo de validade usa presets (1h/6h/24h/3 dias/7
   dias/sem prazo) em vez de campo livre de data/hora: o admin pensa em "quanto tempo isso
   importa", não em data e hora exatas. Com uma rota ativa só, ela já vem pré-selecionada —
-  escolher entre uma opção é cerimônia sem ganho.
+  escolher entre uma opção é cerimônia sem ganho — e a tela é a da Figura 5.9(b).
+- Envio geral (RF14; Tabela 4.12, passo 3: "escolher se o envio é geral ou para uma rota"):
+  com **duas ou mais** rotas ativas, a seção "Rota" ganha a opção **"Todas as rotas"**, que
+  manda o aviso sem `routeId` (`POST /api/notifications/broadcast`) e chega a todos. Com uma
+  rota só, a opção não aparece.
 
 ## Estados
 

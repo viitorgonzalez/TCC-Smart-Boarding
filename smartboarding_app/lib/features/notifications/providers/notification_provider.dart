@@ -13,7 +13,7 @@ class NotificationProvider extends ChangeNotifier {
   Future<void> broadcast(
     String title,
     String body, {
-    required String routeId,
+    String? routeId,
     int? durationHours,
   }) async {
     _isSending = true;

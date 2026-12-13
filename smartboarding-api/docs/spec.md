@@ -540,7 +540,7 @@ Contextos (`<contexto>`): `user`, `route`, `institution`, `vehicle`, `stop`, `li
 | GET | `/api/reports/{id}` | ADMIN | — | `ReportDetailResponse` | `404` |
 | GET | `/api/me/reports` | STUDENT | — | `StudentReportSummaryResponse[]` `{id, listDate, routeName, totalEntries}` (RN17) | — |
 | GET | `/api/me/reports/{id}` | STUDENT | — | `StudentReportDetailResponse` `{id, listDate, routeName, totalEntries, roundTrip, toCampus, fromCampus, passengers[{fullName, tripType, addedByAdmin}], proposedVehicles[{label, capacity}], capacityShortfall}` | `404` (fora da janela, de outra rota ou inexistente) |
-| POST | `/api/notifications` | ADMIN | `{title, body, imageUrl?, scope, routeId?}` | `Notification` | `400 VALIDATION_ERROR` |
+| POST | `/api/notifications/broadcast` | ADMIN | `{title, body, routeId?, durationHours?}` — sem `routeId` o aviso é **geral** (RF14, Tabela 4.12); com `routeId`, o admin precisa administrar a rota | `NotificationResponse` | `400 VALIDATION_ERROR`, `403 NOT_YOUR_ROUTE` |
 | POST | `/api/notifications/upload-image` | ADMIN | multipart | `{imageUrl}` | — |
 | GET | `/api/notifications` | Autenticado | `?page&size` | `Page<Notification>` (filtrado por escopo/rota) | — |
 | POST | `/api/trip/{listId}/start` | ADMIN | — | `{success:true}` | `404` |
@@ -561,7 +561,7 @@ Contextos (`<contexto>`): `user`, `route`, `institution`, `vehicle`, `stop`, `li
   o envio (a aplicação sobe do mesmo jeito, notificações só são logadas como puladas).
   Destinatários: aviso de rota → aparelhos dos membros da rota (Tabela 4.12, o aviso não chega a
   outras rotas); ação do trajeto → inscritos ativos da lista; mensagens individuais → só a pessoa.
-  Não existe envio para todos os aparelhos. Tokens que o FCM devolve como `UNREGISTERED` ou
+  aviso geral (sem rota, RF14) → todos os aparelhos. Tokens que o FCM devolve como `UNREGISTERED` ou
   `INVALID_ARGUMENT` são apagados. Um token é de um aparelho: registrar um token que está com
   outra conta o transfere; `DELETE /api/devices/token {token}` remove só aquele aparelho (sem
   corpo, todos os da conta).
