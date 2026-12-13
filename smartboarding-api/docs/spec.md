@@ -149,8 +149,8 @@ Contextos (`<contexto>`): `user`, `route`, `institution`, `vehicle`, `stop`, `li
 
 - `@EnableScheduling`, em `SchedulerUseCaseImpl` (`application/list/`).
 - **Abertura**: às 00:00 (seg-sex), cron único e global — para cada `Route` ativa sem
-  `DailyList` do dia, cria uma com `status=OPEN`. Se pelo menos uma lista foi criada, dispara
-  broadcast FCM avisando que a lista do dia está disponível.
+  `DailyList` do dia, cria uma com `status=OPEN` e grava um aviso para a rota, com push para os
+  aparelhos dos membros dela.
 - **Fechamento**: por rota, não global — cada rota tem seu próprio `closeTime` (`routes.close_time`,
   default 16:00, editável pelo admin via `PATCH /api/routes/{id}`).
   **Implementado como varredura periódica** (`@Scheduled` a cada 5 min) que fecha toda `DailyList`
@@ -286,8 +286,9 @@ Contextos (`<contexto>`): `user`, `route`, `institution`, `vehicle`, `stop`, `li
 - **RN1** — Lista diária abre automaticamente às 00:00 (seg-sex) pra cada rota ativa.
   Idempotente: se já existe lista pra (rota, data), não recria.
 - **RN2** — Lista fecha automaticamente no `closeTime` da rota (ver §3.5): `status=CLOSED`,
-  `closedAt=now()`, gera relatório (snapshot dos inscritos ativos + veículo proposto) e dispara
-  notificação FCM aos inscritos.
+  `closedAt=now()`, gera relatório (snapshot dos inscritos ativos + veículo proposto), grava o
+  aviso "Lista de hoje fechada" para a rota (push aos membros) e manda "Lista fechada" a cada
+  inscrito.
 - **RN3** — Entrar/sair de uma lista só é permitido com `status=OPEN`, **na lista de hoje e antes
   do `closeTime` da rota** (as três condições são checadas no use case, não só a flag) — fora disso, erro
   `LIST_CLOSED`. Exceção: lista reaberta ou criada pelo admin fora do horário (`manual_override`,
@@ -368,8 +369,8 @@ Contextos (`<contexto>`): `user`, `route`, `institution`, `vehicle`, `stop`, `li
   ação **persiste** o aviso além de disparar o push: push não deixa registro, e sem isso o aluno
   não veria nada. Checkpoint só é aceito em
   pontos marcados como principais (rodoviária + instituições da rota) — paradas comuns não geram
-  checkpoint, só aparecem no mapa. Cada ação de trajeto dispara notificação FCM aos inscritos
-  ativos da lista do dia, independente do `status` da lista (funciona mesmo com a lista já
+  checkpoint, só aparecem no mapa. Cada ação de trajeto grava o aviso no mural da rota e manda o
+  push **só aos inscritos ativos** da lista do dia (`publishForList`), independente do `status` da lista (funciona mesmo com a lista já
   fechada — o embarque físico acontece depois do fechamento).
   - A perna (ida/volta) é **derivada**, não escolhida pelo admin: `daily_lists.outbound_finished_at`
     nulo = ainda na ida; preenchido = na volta. Checkpoint em todos os pontos principais da perna
@@ -546,7 +547,7 @@ Contextos (`<contexto>`): `user`, `route`, `institution`, `vehicle`, `stop`, `li
 | POST | `/api/trip/{listId}/checkpoint/{stopId}` | ADMIN | — | `{success:true}` | `404` se stop não é ponto principal |
 | POST | `/api/trip/{listId}/finish` | ADMIN | — | `{success:true}` | `404` |
 | POST | `/api/devices/token` | Autenticado | `{token, platform}` | `{success:true}` | `400 VALIDATION_ERROR` |
-| DELETE | `/api/devices/token` | Autenticado | — | `{success:true}` | — |
+| DELETE | `/api/devices/token` | Autenticado | `{token}` (opcional) | `{success:true}` | `400 VALIDATION_ERROR` (token vazio) |
 
 **Códigos de erro em uso:** `EMAIL_ALREADY_EXISTS`, `ROUTE_ALREADY_EXISTS`/`ROUTE_NAME_CONFLICT`,
 `INSTITUTION_ALREADY_LINKED`, `LIST_CLOSED`, `ACCOUNT_EXPIRED`, `VALIDATION_ERROR`,
@@ -558,6 +559,12 @@ Contextos (`<contexto>`): `user`, `route`, `institution`, `vehicle`, `stop`, `li
 
 - **Firebase Admin SDK** — push FCM. Credenciais via `FIREBASE_CREDENTIALS_PATH`; vazio desabilita
   o envio (a aplicação sobe do mesmo jeito, notificações só são logadas como puladas).
+  Destinatários: aviso de rota → aparelhos dos membros da rota (Tabela 4.12, o aviso não chega a
+  outras rotas); ação do trajeto → inscritos ativos da lista; mensagens individuais → só a pessoa.
+  Não existe envio para todos os aparelhos. Tokens que o FCM devolve como `UNREGISTERED` ou
+  `INVALID_ARGUMENT` são apagados. Um token é de um aparelho: registrar um token que está com
+  outra conta o transfere; `DELETE /api/devices/token {token}` remove só aquele aparelho (sem
+  corpo, todos os da conta).
 - **Resend** — e-mail de convite de cadastro e recuperação de senha. `RESEND_API_KEY` +
   `RESEND_FROM_EMAIL` (domínio verificado no Resend).
 - **Cloudflare R2** (S3-compatible) — imagem de notificação, upload em proxy pelo backend.

@@ -11,6 +11,9 @@ class FakeHttpAdapter implements HttpClientAdapter {
   final Map<String, ({int status, Object? body})> _routes = {};
   ({int status, Object? body})? _fallback;
 
+  /// Segura a resposta da requisição até o Future completar (rede lenta).
+  Future<void> Function(RequestOptions options)? segurar;
+
   void on(String method, String path, {int status = 200, Object? body}) {
     _routes['${method.toUpperCase()} $path'] = (status: status, body: body);
   }
@@ -26,6 +29,7 @@ class FakeHttpAdapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     requests.add(options);
+    await segurar?.call(options);
     final key = '${options.method.toUpperCase()} ${options.path}';
     final match = _routes[key] ?? _fallback;
     if (match == null) {

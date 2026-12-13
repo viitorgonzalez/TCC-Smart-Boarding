@@ -42,7 +42,7 @@ class DeviceTokenUseCaseImplTest {
         useCase = new DeviceTokenUseCaseImpl(deviceTokenRepository, userRepository);
         user = User.builder().id(USER).fullName("Fernanda").email("fernanda@edu.unifor.br").build();
         when(userRepository.findById(USER)).thenReturn(Optional.of(user));
-        when(deviceTokenRepository.findByUserIdAndToken(any(), any())).thenReturn(Optional.empty());
+        when(deviceTokenRepository.findByToken(any())).thenReturn(Optional.empty());
     }
 
     @Test
@@ -59,7 +59,7 @@ class DeviceTokenUseCaseImplTest {
     @Test
     void tokenJaRegistradoNaoDuplica() {
         DeviceToken existing = DeviceToken.builder().user(user).token(TOKEN).platform("ios").build();
-        when(deviceTokenRepository.findByUserIdAndToken(USER, TOKEN)).thenReturn(Optional.of(existing));
+        when(deviceTokenRepository.findByToken(TOKEN)).thenReturn(Optional.of(existing));
 
         useCase.execute(USER, TOKEN, "ios");
 
@@ -83,5 +83,29 @@ class DeviceTokenUseCaseImplTest {
         useCase.execute(USER);
 
         verify(deviceTokenRepository).deleteByUserId(USER);
+    }
+
+    // Aparelho compartilhado: a conta B entra num celular cujo token ainda está
+    // com a conta A (logout de A falhou ou não aconteceu). Hoje dava 500 (UNIQUE).
+    @Test
+    void tokenDeOutraContaPassaParaAContaAtual() {
+        User outra = User.builder().id(UUID.randomUUID()).build();
+        DeviceToken daOutra = DeviceToken.builder().user(outra).token(TOKEN).platform("android").build();
+        when(deviceTokenRepository.findByToken(TOKEN)).thenReturn(Optional.of(daOutra));
+
+        useCase.execute(USER, TOKEN, "android");
+
+        ArgumentCaptor<DeviceToken> captor = ArgumentCaptor.forClass(DeviceToken.class);
+        verify(deviceTokenRepository).save(captor.capture());
+        assertThat(captor.getValue()).isSameAs(daOutra);
+        assertThat(captor.getValue().getUser()).isSameAs(user);
+    }
+
+    @Test
+    void logoutComTokenRemoveSoEsteAparelho() {
+        useCase.execute(USER, TOKEN);
+
+        verify(deviceTokenRepository).deleteByUserIdAndToken(USER, TOKEN);
+        verify(deviceTokenRepository, never()).deleteByUserId(any());
     }
 }

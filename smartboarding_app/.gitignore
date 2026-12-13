@@ -47,6 +47,7 @@ app.*.map.json
 # Firebase / assinatura Android — segredos, nunca commitar
 google-services.json
 GoogleService-Info.plist
+lib/firebase_options.dart
 **/android/key.properties
 *.jks
 *.keystore

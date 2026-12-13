@@ -1,26 +1,44 @@
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:provider/provider.dart';
 import 'core/providers/auth_provider.dart';
 import 'features/profile/providers/me_provider.dart';
 import 'features/membership/providers/membership_provider.dart';
 import 'core/theme/app_theme.dart';
 import 'core/navigation/app_navigator.dart';
+import 'core/push/firebase_push_service.dart';
+import 'core/push/push_bootstrap.dart';
+import 'core/push/push_service.dart';
 import 'core/widgets/auth_gate.dart';
 import 'features/lists/providers/student_list_provider.dart';
 import 'features/lists/services/list_service.dart';
 
-void main() {
-  runApp(const SmartBoardingApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Sem google-services.json o initializeApp falha e o app segue sem push.
+  final push = await startPush(
+    initializeApp: Firebase.initializeApp,
+    firebase: () => FirebasePushService(
+      messaging: FirebaseMessaging.instance,
+      local: FlutterLocalNotificationsPlugin(),
+      onMessage: FirebaseMessaging.onMessage,
+    ),
+  );
+  runApp(SmartBoardingApp(push: push));
 }
 
 class SmartBoardingApp extends StatelessWidget {
-  const SmartBoardingApp({super.key});
+  const SmartBoardingApp({super.key, this.push = const NoopPushService()});
+
+  final PushService push;
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => AuthProvider()..init()),
+        ChangeNotifierProvider(create: (_) => AuthProvider(push: push)..init()),
         ChangeNotifierProvider(create: (_) => MeProvider()..load()),
 
         ChangeNotifierProxyProvider<AuthProvider, MembershipProvider>(

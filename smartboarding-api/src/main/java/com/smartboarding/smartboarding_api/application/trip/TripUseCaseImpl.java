@@ -181,8 +181,8 @@ public class TripUseCaseImpl implements ConductTripUseCase {
 
     private void announce(DailyList list, String title, String body) {
         try {
-            publishNotificationUseCase.publishIndependente(title, body, list.getRoute().getId(),
-                    NOTICE_DURATION_HOURS, null);
+            // UC do trajeto: só os inscritos recebem o push; o aviso fica no mural da rota.
+            publishNotificationUseCase.publishForList(title, body, list, NOTICE_DURATION_HOURS);
         } catch (Exception e) {
             log.error("Ação de trajeto registrada, mas o aviso falhou: {}", e.getMessage());
         }
