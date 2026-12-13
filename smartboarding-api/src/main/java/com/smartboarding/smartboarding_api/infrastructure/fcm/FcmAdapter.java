@@ -38,6 +38,10 @@ public class FcmAdapter implements FcmPort {
             var result = FirebaseMessaging.getInstance().sendEach(messages);
             log.info("FCM: {} enviados, {} falhas. Título: '{}'",
                     result.getSuccessCount(), result.getFailureCount(), title);
+            result.getResponses().stream()
+                    .filter(r -> !r.isSuccessful() && r.getException() != null)
+                    .forEach(r -> log.warn("FCM falhou: {} ({})",
+                            r.getException().getMessagingErrorCode(), r.getException().getMessage()));
             return invalidTokens(tokens, result);
         } catch (Exception e) {
             log.error("Erro ao enviar notificações FCM: {}", e.getMessage());
