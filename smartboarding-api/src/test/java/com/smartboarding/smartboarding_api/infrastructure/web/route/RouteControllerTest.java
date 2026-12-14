@@ -1,5 +1,6 @@
 package com.smartboarding.smartboarding_api.infrastructure.web.route;
 
+import com.smartboarding.smartboarding_api.domain.membership.port.in.JoinRouteUseCase;
 import com.smartboarding.smartboarding_api.domain.membership.port.out.RouteMemberRepositoryPort;
 
 import com.smartboarding.smartboarding_api.infrastructure.web.common.AdminGuard;
@@ -12,6 +13,7 @@ import com.smartboarding.smartboarding_api.domain.route.port.in.UpdateRouteSched
 import com.smartboarding.smartboarding_api.domain.route.port.in.UpdateRouteUseCase;
 import com.smartboarding.smartboarding_api.infrastructure.web.WebMvcTestSupport;
 import com.smartboarding.smartboarding_api.shared.exception.ConflictException;
+import com.smartboarding.smartboarding_api.shared.exception.ForbiddenException;
 import com.smartboarding.smartboarding_api.shared.exception.NotFoundException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +30,7 @@ import java.util.UUID;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -52,6 +55,7 @@ class RouteControllerTest extends WebMvcTestSupport {
     @MockitoBean UpdateRouteScheduleUseCase updateRouteScheduleUseCase;
     @MockitoBean AdminGuard guard;
     @MockitoBean RouteMemberRepositoryPort memberRepository;
+    @MockitoBean JoinRouteUseCase joinRouteUseCase;
 
     private Route rota() {
         return Route.builder().id(ROUTE_ID).name("Rota Universitária").description("via centro")
@@ -147,8 +151,8 @@ class RouteControllerTest extends WebMvcTestSupport {
                 .andExpect(jsonPath("$.data.name").value("Rota Universitária"));
     }
 
-    @Test
-    void rotaSemNomeERecusada() throws Exception {
+    // Caso do teste cadastroDeRotaInvalidoERecusado().
+    private void rotaSemNomeERecusada() throws Exception {
         mvc.perform(post("/api/routes").with(admin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -159,8 +163,8 @@ class RouteControllerTest extends WebMvcTestSupport {
         verify(createRouteUseCase, never()).execute(any());
     }
 
-    @Test
-    void nomeDuplicadoDevolve409() throws Exception {
+    // Caso do teste cadastroDeRotaInvalidoERecusado().
+    private void nomeDuplicadoDevolve409() throws Exception {
         when(createRouteUseCase.execute(any()))
                 .thenThrow(new ConflictException("ROUTE_ALREADY_EXISTS", "Rota já cadastrada"));
 
@@ -170,6 +174,12 @@ class RouteControllerTest extends WebMvcTestSupport {
                                 {"name":"Rota Universitária"}"""))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("ROUTE_ALREADY_EXISTS"));
+    }
+
+    @Test
+    void cadastroDeRotaInvalidoERecusado() throws Exception {
+        rotaSemNomeERecusada();
+        nomeDuplicadoDevolve409();
     }
 
     @Test
@@ -220,5 +230,28 @@ class RouteControllerTest extends WebMvcTestSupport {
                 .andExpect(status().isOk());
 
         verify(deleteRouteUseCase).execute(ROUTE_ID);
+    }
+
+    /// O admin tira um aluno da rota que administra. Aluno não pode, e admin
+    /// de outra rota é barrado antes de qualquer remoção.
+    @Test
+    void adminRemoveAlunoDaRotaQueAdministra() throws Exception {
+        UUID aluno = UUID.fromString("cccccccc-0000-0000-0000-000000000001");
+
+        mvc.perform(delete("/api/routes/{id}/members/{userId}", ROUTE_ID, aluno).with(student()))
+                .andExpect(status().isForbidden());
+        verify(joinRouteUseCase, never()).leave(any(), any());
+
+        mvc.perform(delete("/api/routes/{id}/members/{userId}", ROUTE_ID, aluno).with(admin()))
+                .andExpect(status().isOk());
+        verify(guard).ownsRoute(any(), eq(ROUTE_ID));
+        verify(joinRouteUseCase).leave(aluno, ROUTE_ID);
+
+        org.mockito.Mockito.reset(joinRouteUseCase);
+        doThrow(new ForbiddenException("NOT_YOUR_ROUTE", "Essa rota não é sua."))
+                .when(guard).ownsRoute(any(), eq(ROUTE_ID));
+        mvc.perform(delete("/api/routes/{id}/members/{userId}", ROUTE_ID, aluno).with(admin()))
+                .andExpect(status().isForbidden());
+        verify(joinRouteUseCase, never()).leave(any(), any());
     }
 }

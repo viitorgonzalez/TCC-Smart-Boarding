@@ -508,6 +508,7 @@ Contextos (`<contexto>`): `user`, `route`, `institution`, `vehicle`, `stop`, `li
 | GET | `/api/me/routes` | Autenticado | — | `RouteResponse[]` | — |
 | POST | `/api/me/routes` | Autenticado | `{code}` | `RouteResponse` | `400` (`PROFILE_INCOMPLETE`), `404`, `410` |
 | DELETE | `/api/me/routes/{routeId}` | Autenticado | — | `{success:true}` | `404` |
+| DELETE | `/api/routes/{routeId}/members/{userId}` | ADMIN da rota | — | `{success:true}` (também desativa a inscrição na lista de hoje, se aberta; idempotente) | `403 NOT_YOUR_ROUTE` |
 | GET | `/api/me` | Autenticado | — | `{id, fullName, email, role, hasPassword, hasGoogle}` | — |
 | POST | `/api/me/password` | Autenticado | `{password}` | `{success:true}` | `400`, `409` |
 | GET | `/api/users` / `/api/users/{id}` | ADMIN | — | `UserResponse[]` / `UserResponse` | `404` |

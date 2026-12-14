@@ -119,6 +119,8 @@ class _RouteStudentsScreenState extends State<RouteStudentsScreen> {
                       final changed = await showStudentProfile(
                         context,
                         user.id,
+                        routeId: widget.routeId,
+                        routeName: widget.routeName,
                       );
                       if (changed && mounted) await _reload();
                     },

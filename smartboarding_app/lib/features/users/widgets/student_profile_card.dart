@@ -17,7 +17,18 @@ class StudentProfileSheet extends StatefulWidget {
 
   final VoidCallback? onChanged;
 
-  const StudentProfileSheet({super.key, required this.userId, this.onChanged});
+  /// Rota de onde a ficha foi aberta ("Alunos da rota"). Com ela, a ficha
+  /// oferece tirar o aluno dessa rota.
+  final String? routeId;
+  final String? routeName;
+
+  const StudentProfileSheet({
+    super.key,
+    required this.userId,
+    this.onChanged,
+    this.routeId,
+    this.routeName,
+  });
 
   @override
   State<StudentProfileSheet> createState() => StudentProfileSheetState();
@@ -96,6 +107,46 @@ class StudentProfileSheetState extends State<StudentProfileSheet> {
     }
   }
 
+  Future<void> _removeFromRoute() async {
+    final profile = _profile;
+    final routeId = widget.routeId;
+    if (profile == null || routeId == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Remover da rota?'),
+        content: Text(
+          '${profile.fullName} sai da ${widget.routeName ?? 'rota'}. '
+          'Para voltar, precisa de um código novo.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            child: const Text('Remover'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await _service.removeFromRoute(routeId, widget.userId);
+      widget.onChanged?.call();
+      if (!mounted) return;
+      showSuccessSnackBar(context, 'Removido da rota');
+      Navigator.maybePop(context);
+    } catch (e) {
+      if (mounted) showErrorSnackBar(context, AppException.fromError(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final profile = _profile;
@@ -119,6 +170,9 @@ class StudentProfileSheetState extends State<StudentProfileSheet> {
                 onToggleRole: _toggleRole,
                 ehAPropriaConta: ehAPropriaConta,
                 ehUltimoAdmin: ehUltimoAdmin,
+                onRemoveFromRoute: widget.routeId == null
+                    ? null
+                    : _removeFromRoute,
               ),
       ),
     );
@@ -133,6 +187,9 @@ class StudentProfileBody extends StatelessWidget {
   final bool ehAPropriaConta;
   final bool ehUltimoAdmin;
 
+  /// Só vem quando a ficha foi aberta a partir de uma rota.
+  final VoidCallback? onRemoveFromRoute;
+
   const StudentProfileBody({
     super.key,
     required this.profile,
@@ -141,6 +198,7 @@ class StudentProfileBody extends StatelessWidget {
     required this.ehAPropriaConta,
     required this.ehUltimoAdmin,
     this.busy = false,
+    this.onRemoveFromRoute,
   });
 
   @override
@@ -215,6 +273,22 @@ class StudentProfileBody extends StatelessWidget {
                 (profile.role == 'ADMIN' || profile.isActive) &&
                 !ehUltimoAdmin,
             onTap: busy ? null : onToggleRole,
+          ),
+        if (onRemoveFromRoute != null)
+          ListTile(
+            key: const Key('profile_remove_from_route'),
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(
+              Icons.person_remove_outlined,
+              color: AppColors.danger,
+            ),
+            title: const Text(
+              'Remover da rota',
+              style: TextStyle(color: AppColors.danger),
+            ),
+            subtitle: const Text('Para voltar, precisa de um código novo.'),
+            enabled: !busy,
+            onTap: busy ? null : onRemoveFromRoute,
           ),
         const Divider(),
         Text('Idas recentes', style: theme.textTheme.titleSmall),

@@ -36,6 +36,12 @@ class UserService {
     return (response.data['data']['count'] as num).toInt();
   }
 
+  /// Tira o aluno da rota (só o admin da rota). Ele sai também da lista de
+  /// hoje, se ela estiver aberta.
+  Future<void> removeFromRoute(String routeId, String userId) async {
+    await _dio.delete('/api/routes/$routeId/members/$userId');
+  }
+
   Future<StudentProfile> getProfile(String userId) async {
     final response = await _dio.get('/api/users/$userId/profile');
     return StudentProfile.fromJson(
