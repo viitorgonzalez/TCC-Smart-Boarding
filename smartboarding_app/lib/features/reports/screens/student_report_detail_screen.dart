@@ -7,8 +7,9 @@ import '../models/student_report_model.dart';
 import '../services/report_service.dart';
 import '../widgets/report_sections.dart';
 
-/// Detalhe do relatório para o aluno (seção 5.1.10): totais por direção,
-/// passageiros (nome, direção, "Incluído pelo admin") e veículos propostos.
+/// Detalhe do relatório para o aluno (seção 5.1.10), no mesmo layout do
+/// detalhe do admin (Figura 5.10b): totais por direção, lista de inscritos
+/// (nome, direção, "Incluído pelo admin") e veículos propostos.
 /// O backend já não manda e-mail; nada é escondido aqui.
 class StudentReportDetailScreen extends StatefulWidget {
   final String reportId;
@@ -74,6 +75,14 @@ class _Body extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Text(
+                  report.routeName,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                  ),
+                ),
+                const Divider(height: 24),
                 ReportInfoRow('Data', formatDate(report.listDate)),
                 ReportInfoRow('Total de inscritos', '${report.totalEntries}'),
                 ReportInfoRow(
@@ -96,7 +105,7 @@ class _Body extends StatelessWidget {
             'FROM_CAMPUS': report.fromCampus,
           },
         ),
-        const ReportSectionTitle('Passageiros'),
+        const ReportSectionTitle('Lista de inscritos'),
         if (report.passengers.isEmpty)
           Text(
             'Ninguém na lista.',

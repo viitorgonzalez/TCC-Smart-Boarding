@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smartboarding_app/core/widgets/app_list_group.dart';
 import 'package:smartboarding_app/features/reports/screens/student_report_detail_screen.dart';
 import 'package:smartboarding_app/features/reports/screens/student_reports_screen.dart';
 
@@ -38,6 +39,9 @@ void main() {
     expect(find.text('Rota Universitária'), findsOneWidget);
     expect(find.textContaining('14/10/2026'), findsOneWidget);
     expect(find.textContaining('4 inscritos'), findsOneWidget);
+    // Mesmo cartão da lista do admin (Figura 5.10a), não uma linha solta.
+    expect(find.byType(AppListGroup), findsOneWidget);
+    expect(find.byType(AppListItem), findsOneWidget);
   }
 
   // Caso 'lista vazia explica a janela de 7 dias' do teste 'relatórios do aluno: lista e detalhe'.
@@ -72,9 +76,13 @@ void main() {
   ) async {
     await abrir(tester, const StudentReportDetailScreen(reportId: 'r1'));
 
+    // Cabeçalho como o da Figura 5.10b: nome da rota na barra e no cartão.
+    expect(find.text('Rota Universitária'), findsNWidgets(2));
     expect(find.text('Ida e volta: 2'), findsOneWidget);
     expect(find.text('Só ida: 1'), findsOneWidget);
     expect(find.text('Só volta: 1'), findsOneWidget);
+    expect(find.text('Lista de inscritos'), findsOneWidget);
+    expect(find.text('Passageiros'), findsNothing);
     await tester.scrollUntilVisible(find.text('Davi Melo'), 200);
     expect(find.text('Ana Souza'), findsOneWidget);
     expect(find.byTooltip('Incluído pelo admin'), findsOneWidget);
