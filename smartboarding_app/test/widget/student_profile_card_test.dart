@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:smartboarding_app/core/providers/auth_provider.dart';
 import 'package:smartboarding_app/core/theme/app_theme.dart';
+import 'package:smartboarding_app/core/widgets/student_sheet.dart';
 import 'package:smartboarding_app/features/users/models/student_profile_model.dart';
 import 'package:smartboarding_app/features/users/widgets/student_profile_card.dart';
 
@@ -559,32 +562,76 @@ void main() {
     await abrirFicha(tester, admins: 2);
     expect(find.byKey(const Key('profile_remove_from_route')), findsNothing);
 
+    // Aberta pela rota, numa folha de verdade e com a rede lenta: a folha
+    // fica travada enquanto o DELETE não volta e fecha sozinha no sucesso,
+    // avisando quem abriu (a lista "Alunos da rota" recarrega).
     await tester.pumpWidget(const SizedBox.shrink());
     tester.view.reset();
     tester.view.physicalSize = const Size(1080, 2400);
-    var avisou = false;
-    final http = await abrirFicha(
-      tester,
-      admins: 2,
-      routeId: 'rota-1',
-      onChanged: () => avisou = true,
-    );
+    tester.view.devicePixelRatio = 1;
+    final http = await abrirFicha(tester, admins: 2);
     http.on('DELETE', '/api/routes/rota-1/members/admin-1', body: {});
-
+    final rede = Completer<void>();
+    http.segurar = (r) => r.method == 'DELETE' ? rede.future : Future.value();
+    bool? mudou;
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => AuthProvider(),
+        child: MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () async => mudou = await showStudentProfile(
+                  context,
+                  'admin-1',
+                  routeId: 'rota-1',
+                  routeName: 'Rota Universitária',
+                ),
+                child: const Text('abrir'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('abrir'));
     final acao = find.byKey(const Key('profile_remove_from_route'));
+    await pumpUntil(
+      tester,
+      () => acao.evaluate().isNotEmpty,
+      describe: 'a ficha carregar',
+    );
+    await tester.pumpAndSettle();
+
     await tester.ensureVisible(acao);
     await tester.tap(acao);
     await tester.pumpAndSettle();
     expect(find.text('Remover da rota?'), findsOneWidget);
     expect(
       find.text(
-        'Admin Um sai da Rota Universitária. Para voltar, precisa de um código novo.',
+        'Admin Um sai da Rota Universitária. '
+        'Para voltar, precisa de um código de acesso válido.',
       ),
       findsOneWidget,
     );
     await tester.tap(find.text('Remover'));
-    await pumpUntil(tester, () => avisou, describe: 'o aviso de remoção');
+    await pumpUntil(
+      tester,
+      () => http.requests.any((r) => r.method == 'DELETE'),
+      describe: 'o DELETE sair',
+    );
+    expect(find.byType(StudentProfileSheet), findsOneWidget);
+    expect(tester.widget<ListTile>(acao).enabled, isFalse);
 
+    rede.complete();
+    await pumpUntil(
+      tester,
+      () => mudou != null,
+      describe: 'a folha fechar depois do sucesso',
+    );
+    expect(mudou, isTrue);
+    await tester.pumpAndSettle();
+    expect(find.byType(StudentProfileSheet), findsNothing);
     expect(
       http.requests.where(
         (r) =>

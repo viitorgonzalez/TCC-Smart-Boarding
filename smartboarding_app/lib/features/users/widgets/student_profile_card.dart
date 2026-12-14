@@ -116,7 +116,7 @@ class StudentProfileSheetState extends State<StudentProfileSheet> {
         title: const Text('Remover da rota?'),
         content: Text(
           '${profile.fullName} sai da ${widget.routeName ?? 'rota'}. '
-          'Para voltar, precisa de um código novo.',
+          'Para voltar, precisa de um código de acesso válido.',
         ),
         actions: [
           TextButton(
@@ -138,7 +138,9 @@ class StudentProfileSheetState extends State<StudentProfileSheet> {
       widget.onChanged?.call();
       if (!mounted) return;
       showSuccessSnackBar(context, 'Removido da rota');
-      Navigator.maybePop(context);
+      // pop explícito: o PopScope ainda está travado por _busy, e um
+      // maybePop aqui seria vetado e deixaria a ficha aberta.
+      Navigator.pop(context);
     } catch (e) {
       if (mounted) showErrorSnackBar(context, AppException.fromError(e));
     } finally {

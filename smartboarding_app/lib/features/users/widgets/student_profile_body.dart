@@ -113,7 +113,9 @@ class StudentProfileBody extends StatelessWidget {
               'Remover da rota',
               style: TextStyle(color: AppColors.danger),
             ),
-            subtitle: const Text('Para voltar, precisa de um código novo.'),
+            subtitle: const Text(
+              'Para voltar, precisa de um código de acesso válido.',
+            ),
             enabled: !busy,
             onTap: busy ? null : onRemoveFromRoute,
           ),
