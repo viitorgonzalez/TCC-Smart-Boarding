@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:smartboarding_app/core/providers/auth_provider.dart';
 import 'package:smartboarding_app/core/theme/app_theme.dart';
+import 'package:smartboarding_app/core/widgets/student_sheet.dart';
 import 'package:smartboarding_app/features/users/models/student_profile_model.dart';
 import 'package:smartboarding_app/features/users/widgets/student_profile_card.dart';
 
@@ -361,6 +364,7 @@ void main() {
     required int admins,
     int status = 200,
     VoidCallback? onChanged,
+    String? routeId,
   }) async {
     final http = await installFakeHttp(token: 'jwt-de-teste');
     http.on(
@@ -392,7 +396,12 @@ void main() {
         create: (_) => AuthProvider(),
         child: MaterialApp(
           home: Scaffold(
-            body: StudentProfileSheet(userId: 'admin-1', onChanged: onChanged),
+            body: StudentProfileSheet(
+              userId: 'admin-1',
+              onChanged: onChanged,
+              routeId: routeId,
+              routeName: routeId == null ? null : 'Rota Universitária',
+            ),
           ),
         ),
       ),
@@ -469,7 +478,8 @@ void main() {
     await aFichaNuncaBaixaATabelaDeUsuariosPraContarAdmins(tester);
   });
 
-  testWidgets('mudar o papel avisa quem abriu a folha', (tester) async {
+  // Caso 'mudar o papel avisa quem abriu a folha' do teste 'mudar o papel só avisa quem abriu a folha quando o backend aceita'.
+  Future<void> mudarOPapelAvisaQuemAbriuAFolha(WidgetTester tester) async {
     var avisou = false;
     final http = await abrirFicha(
       tester,
@@ -500,9 +510,12 @@ void main() {
     );
 
     expect(avisou, isTrue);
-  });
+  }
 
-  testWidgets('papel recusado pelo backend não avisa mudança', (tester) async {
+  // Caso 'papel recusado pelo backend não avisa mudança' do teste 'mudar o papel só avisa quem abriu a folha quando o backend aceita'.
+  Future<void> papelRecusadoPeloBackendNaoAvisaMudanca(
+    WidgetTester tester,
+  ) async {
     var avisou = false;
     final http = await abrirFicha(
       tester,
@@ -529,6 +542,104 @@ void main() {
     );
 
     expect(avisou, isFalse);
+  }
+
+  testWidgets(
+    'mudar o papel só avisa quem abriu a folha quando o backend aceita',
+    (tester) async {
+      await mudarOPapelAvisaQuemAbriuAFolha(tester);
+      await tester.pumpWidget(const SizedBox.shrink());
+      tester.view.reset();
+      await papelRecusadoPeloBackendNaoAvisaMudanca(tester);
+    },
+  );
+
+  // Ficha aberta a partir de "Alunos da rota": o admin pode tirar o aluno
+  // daquela rota. Aberta de outro lugar (lista, Usuários), a ação não aparece.
+  testWidgets('remover da rota só aparece na ficha aberta pela rota', (
+    tester,
+  ) async {
+    await abrirFicha(tester, admins: 2);
+    expect(find.byKey(const Key('profile_remove_from_route')), findsNothing);
+
+    // Aberta pela rota, numa folha de verdade e com a rede lenta: a folha
+    // fica travada enquanto o DELETE não volta e fecha sozinha no sucesso,
+    // avisando quem abriu (a lista "Alunos da rota" recarrega).
+    await tester.pumpWidget(const SizedBox.shrink());
+    tester.view.reset();
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 1;
+    final http = await abrirFicha(tester, admins: 2);
+    http.on('DELETE', '/api/routes/rota-1/members/admin-1', body: {});
+    final rede = Completer<void>();
+    http.segurar = (r) => r.method == 'DELETE' ? rede.future : Future.value();
+    bool? mudou;
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => AuthProvider(),
+        child: MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () async => mudou = await showStudentProfile(
+                  context,
+                  'admin-1',
+                  routeId: 'rota-1',
+                  routeName: 'Rota Universitária',
+                ),
+                child: const Text('abrir'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('abrir'));
+    final acao = find.byKey(const Key('profile_remove_from_route'));
+    await pumpUntil(
+      tester,
+      () => acao.evaluate().isNotEmpty,
+      describe: 'a ficha carregar',
+    );
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(acao);
+    await tester.tap(acao);
+    await tester.pumpAndSettle();
+    expect(find.text('Remover da rota?'), findsOneWidget);
+    expect(
+      find.text(
+        'Admin Um sai da Rota Universitária. '
+        'Para voltar, precisa de um código de acesso válido.',
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Remover'));
+    await pumpUntil(
+      tester,
+      () => http.requests.any((r) => r.method == 'DELETE'),
+      describe: 'o DELETE sair',
+    );
+    expect(find.byType(StudentProfileSheet), findsOneWidget);
+    expect(tester.widget<ListTile>(acao).enabled, isFalse);
+
+    rede.complete();
+    await pumpUntil(
+      tester,
+      () => mudou != null,
+      describe: 'a folha fechar depois do sucesso',
+    );
+    expect(mudou, isTrue);
+    await tester.pumpAndSettle();
+    expect(find.byType(StudentProfileSheet), findsNothing);
+    expect(
+      http.requests.where(
+        (r) =>
+            r.method == 'DELETE' &&
+            r.path == '/api/routes/rota-1/members/admin-1',
+      ),
+      hasLength(1),
+    );
   });
 
   testWidgets('a folha nao fecha enquanto grava', (tester) async {

@@ -1,5 +1,6 @@
 package com.smartboarding.smartboarding_api.infrastructure.web.route;
 
+import com.smartboarding.smartboarding_api.domain.membership.port.in.JoinRouteUseCase;
 import com.smartboarding.smartboarding_api.domain.membership.port.out.RouteMemberRepositoryPort;
 import com.smartboarding.smartboarding_api.infrastructure.web.common.AdminGuard;
 import com.smartboarding.smartboarding_api.shared.exception.ForbiddenException;
@@ -37,6 +38,7 @@ public class RouteController {
     private final UpdateRouteScheduleUseCase updateRouteScheduleUseCase;
     private final AdminGuard guard;
     private final RouteMemberRepositoryPort memberRepository;
+    private final JoinRouteUseCase joinRouteUseCase;
 
     public RouteController(CreateRouteUseCase createRouteUseCase,
                            FindRouteUseCase findRouteUseCase,
@@ -44,7 +46,8 @@ public class RouteController {
                            DeleteRouteUseCase deleteRouteUseCase,
                            UpdateRouteScheduleUseCase updateRouteScheduleUseCase,
                            AdminGuard guard,
-                           RouteMemberRepositoryPort memberRepository) {
+                           RouteMemberRepositoryPort memberRepository,
+                           JoinRouteUseCase joinRouteUseCase) {
         this.createRouteUseCase = createRouteUseCase;
         this.findRouteUseCase = findRouteUseCase;
         this.updateRouteUseCase = updateRouteUseCase;
@@ -52,6 +55,7 @@ public class RouteController {
         this.updateRouteScheduleUseCase = updateRouteScheduleUseCase;
         this.guard = guard;
         this.memberRepository = memberRepository;
+        this.joinRouteUseCase = joinRouteUseCase;
     }
 
 
@@ -108,6 +112,18 @@ public class RouteController {
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<?>> delete(@PathVariable UUID id) {
         deleteRouteUseCase.execute(id);
+        return ResponseEntity.ok(ApiResponse.success());
+    }
+
+    /// Tira um aluno da rota (ficha do aluno aberta a partir da rota). Só o
+    /// admin que administra a rota; sai também da lista de hoje se ela estiver
+    /// aberta. Para voltar, o aluno precisa de um código novo.
+    @DeleteMapping("/{id}/members/{userId}")
+    public ResponseEntity<ApiResponse<?>> removeMember(@PathVariable UUID id,
+                                                       @PathVariable UUID userId,
+                                                       Authentication auth) {
+        guard.ownsRoute(auth, id);
+        joinRouteUseCase.leave(userId, id);
         return ResponseEntity.ok(ApiResponse.success());
     }
 }

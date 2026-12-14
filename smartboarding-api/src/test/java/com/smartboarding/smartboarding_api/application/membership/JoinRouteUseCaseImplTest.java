@@ -2,6 +2,11 @@ package com.smartboarding.smartboarding_api.application.membership;
 
 import com.smartboarding.smartboarding_api.domain.institution.entity.Institution;
 import com.smartboarding.smartboarding_api.domain.institution.port.out.InstitutionRepositoryPort;
+import com.smartboarding.smartboarding_api.domain.list.entity.DailyList;
+import com.smartboarding.smartboarding_api.domain.list.entity.ListEntry;
+import com.smartboarding.smartboarding_api.domain.list.entity.ListStatus;
+import com.smartboarding.smartboarding_api.domain.list.port.out.DailyListRepositoryPort;
+import com.smartboarding.smartboarding_api.domain.list.port.out.ListEntryRepositoryPort;
 import com.smartboarding.smartboarding_api.domain.route.entity.Route;
 import com.smartboarding.smartboarding_api.domain.route.port.out.RouteRepositoryPort;
 import com.smartboarding.smartboarding_api.domain.membership.entity.RouteInviteCode;
@@ -22,6 +27,7 @@ import org.mockito.quality.Strictness;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
@@ -48,6 +54,8 @@ class JoinRouteUseCaseImplTest {
     @Mock RouteMemberRepositoryPort memberRepository;
     @Mock UserInstitutionRepositoryPort userInstitutionRepository;
     @Mock RouteRepositoryPort routeRepository;
+    @Mock DailyListRepositoryPort dailyListRepository;
+    @Mock ListEntryRepositoryPort listEntryRepository;
 
     private JoinRouteUseCaseImpl useCase;
 
@@ -55,6 +63,7 @@ class JoinRouteUseCaseImplTest {
     void setUp() {
         useCase = new JoinRouteUseCaseImpl(codeRepository, memberRepository,
                 userInstitutionRepository, institutionRepository, routeRepository,
+                dailyListRepository, listEntryRepository,
                 Clock.fixed(AGORA.toInstant(ZoneOffset.UTC), ZoneOffset.UTC));
         when(userInstitutionRepository.findAllByUserId(any())).thenReturn(List.of(
                 UserInstitution.builder().userId(ALUNO)
@@ -152,11 +161,51 @@ class JoinRouteUseCaseImplTest {
         verify(memberRepository, never()).save(any());
     }
 
+    /// Sair da rota (pelo aluno ou pelo admin) também tira o aluno da lista de
+    /// hoje enquanto ela está aberta; senão ele seguiria contado nos inscritos
+    /// de uma rota da qual não faz mais parte. Lista fechada é o registro do
+    /// dia e fica como está.
     @Test
-    void sairRemoveOVinculo() {
+    void sairRemoveOVinculoEInscricaoNaListaAbertaDeHoje() {
+        // Sem lista hoje: só o vínculo sai.
         useCase.leave(ALUNO, ROTA);
-
         verify(memberRepository).deleteByUserIdAndRouteId(ALUNO, ROTA);
+        verify(listEntryRepository, never()).save(any());
+
+        // Lista aberta com o aluno inscrito: a inscrição é desativada.
+        Route rotaAte16h = Route.builder().id(ROTA).closeTime(LocalTime.of(16, 0)).build();
+        DailyList aberta = DailyList.builder().id(UUID.randomUUID()).route(rotaAte16h)
+                .date(AGORA.toLocalDate()).status(ListStatus.OPEN).build();
+        ListEntry inscricao = ListEntry.builder().isActive(true).build();
+        when(dailyListRepository.findByRouteIdAndDate(ROTA, AGORA.toLocalDate()))
+                .thenReturn(Optional.of(aberta));
+        when(listEntryRepository.findByUserIdAndDailyListId(ALUNO, aberta.getId()))
+                .thenReturn(Optional.of(inscricao));
+        useCase.leave(ALUNO, ROTA);
+        assertThat(inscricao.isActive()).isFalse();
+        verify(listEntryRepository).save(inscricao);
+
+        // Fechamento passou mas a lista segue marcada como aberta (servidor
+        // fora do ar no horário, seção 4.7.1): vale o horário, a inscrição fica.
+        org.mockito.Mockito.reset(listEntryRepository);
+        rotaAte16h.setCloseTime(LocalTime.of(9, 0));
+        ListEntry depoisDoHorario = ListEntry.builder().isActive(true).build();
+        when(listEntryRepository.findByUserIdAndDailyListId(ALUNO, aberta.getId()))
+                .thenReturn(Optional.of(depoisDoHorario));
+        useCase.leave(ALUNO, ROTA);
+        assertThat(depoisDoHorario.isActive()).isTrue();
+        verify(listEntryRepository, never()).save(any());
+
+        // Lista fechada: a inscrição continua, é o registro do dia.
+        org.mockito.Mockito.reset(listEntryRepository);
+        rotaAte16h.setCloseTime(LocalTime.of(16, 0));
+        aberta.setStatus(ListStatus.CLOSED);
+        ListEntry registro = ListEntry.builder().isActive(true).build();
+        when(listEntryRepository.findByUserIdAndDailyListId(ALUNO, aberta.getId()))
+                .thenReturn(Optional.of(registro));
+        useCase.leave(ALUNO, ROTA);
+        assertThat(registro.isActive()).isTrue();
+        verify(listEntryRepository, never()).save(any());
     }
 
     @Test
