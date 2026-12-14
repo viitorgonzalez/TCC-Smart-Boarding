@@ -1,7 +1,6 @@
 package com.smartboarding.smartboarding_api.application.membership;
 
 import com.smartboarding.smartboarding_api.domain.list.entity.ListEntry;
-import com.smartboarding.smartboarding_api.domain.list.entity.ListStatus;
 import com.smartboarding.smartboarding_api.domain.list.port.out.DailyListRepositoryPort;
 import com.smartboarding.smartboarding_api.domain.list.port.out.ListEntryRepositoryPort;
 import com.smartboarding.smartboarding_api.domain.membership.entity.RouteInviteCode;
@@ -24,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
@@ -141,10 +141,12 @@ public class JoinRouteUseCaseImpl implements JoinRouteUseCase {
     @Transactional
     public void leave(UUID userId, UUID routeId) {
         memberRepository.deleteByUserIdAndRouteId(userId, routeId);
-        // Quem sai da rota sai também da lista de hoje, enquanto ela está
-        // aberta. Lista fechada é o registro do dia e fica como está.
-        dailyListRepository.findByRouteIdAndDate(routeId, LocalDate.now(clock))
-                .filter(list -> list.getStatus() == ListStatus.OPEN)
+        // Quem sai da rota sai também da lista de hoje enquanto ela aceita
+        // mudanças: as mesmas três condições de entrar/sair (aberta, de hoje,
+        // antes do fechamento). Fora disso é o registro do dia e fica.
+        LocalDate hoje = LocalDate.now(clock);
+        dailyListRepository.findByRouteIdAndDate(routeId, hoje)
+                .filter(list -> list.acceptsChangesAt(hoje, LocalTime.now(clock)))
                 .flatMap(list -> listEntryRepository.findByUserIdAndDailyListId(userId, list.getId()))
                 .filter(ListEntry::isActive)
                 .ifPresent(entry -> {

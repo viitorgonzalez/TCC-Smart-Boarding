@@ -27,6 +27,7 @@ import org.mockito.quality.Strictness;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
@@ -172,7 +173,8 @@ class JoinRouteUseCaseImplTest {
         verify(listEntryRepository, never()).save(any());
 
         // Lista aberta com o aluno inscrito: a inscrição é desativada.
-        DailyList aberta = DailyList.builder().id(UUID.randomUUID())
+        Route rotaAte16h = Route.builder().id(ROTA).closeTime(LocalTime.of(16, 0)).build();
+        DailyList aberta = DailyList.builder().id(UUID.randomUUID()).route(rotaAte16h)
                 .date(AGORA.toLocalDate()).status(ListStatus.OPEN).build();
         ListEntry inscricao = ListEntry.builder().isActive(true).build();
         when(dailyListRepository.findByRouteIdAndDate(ROTA, AGORA.toLocalDate()))
@@ -183,8 +185,20 @@ class JoinRouteUseCaseImplTest {
         assertThat(inscricao.isActive()).isFalse();
         verify(listEntryRepository).save(inscricao);
 
+        // Fechamento passou mas a lista segue marcada como aberta (servidor
+        // fora do ar no horário, seção 4.7.1): vale o horário, a inscrição fica.
+        org.mockito.Mockito.reset(listEntryRepository);
+        rotaAte16h.setCloseTime(LocalTime.of(9, 0));
+        ListEntry depoisDoHorario = ListEntry.builder().isActive(true).build();
+        when(listEntryRepository.findByUserIdAndDailyListId(ALUNO, aberta.getId()))
+                .thenReturn(Optional.of(depoisDoHorario));
+        useCase.leave(ALUNO, ROTA);
+        assertThat(depoisDoHorario.isActive()).isTrue();
+        verify(listEntryRepository, never()).save(any());
+
         // Lista fechada: a inscrição continua, é o registro do dia.
         org.mockito.Mockito.reset(listEntryRepository);
+        rotaAte16h.setCloseTime(LocalTime.of(16, 0));
         aberta.setStatus(ListStatus.CLOSED);
         ListEntry registro = ListEntry.builder().isActive(true).build();
         when(listEntryRepository.findByUserIdAndDailyListId(ALUNO, aberta.getId()))
