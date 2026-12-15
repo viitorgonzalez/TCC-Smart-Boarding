@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../core/text/plural.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/app_list_group.dart';
 import '../../../core/utils/async_value.dart';
 import '../../../core/utils/date_format.dart';
 import '../../../core/widgets/async_builder.dart';
@@ -56,10 +58,16 @@ class _StudentReportsScreenState extends State<StudentReportsScreen> {
           }
           return RefreshIndicator(
             onRefresh: _load,
-            child: ListView.separated(
-              itemCount: reports.length,
-              separatorBuilder: (_, _) => const Divider(height: 1),
-              itemBuilder: (context, i) => _ReportTile(report: reports[i]),
+            child: ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                AppListGroup(
+                  dividerIndent: 68,
+                  children: [
+                    for (final report in reports) _ReportTile(report: report),
+                  ],
+                ),
+              ],
             ),
           );
         },
@@ -74,14 +82,13 @@ class _ReportTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      leading: const Icon(Icons.assessment_outlined),
-      title: Text(report.routeName),
-      subtitle: Text(
-        '${formatDate(report.listDate)} · '
-        '${contagem(report.totalEntries, 'inscrito', 'inscritos')}',
-      ),
-      trailing: const Icon(Icons.chevron_right),
+    return AppListItem(
+      leading: const Icon(Icons.bar_chart_outlined, color: AppColors.deepTeal),
+      title: report.routeName,
+      subtitle:
+          '${formatDate(report.listDate)} · '
+          '${contagem(report.totalEntries, 'inscrito', 'inscritos')}',
+      trailing: const Icon(Icons.chevron_right, color: AppColors.textSecondary),
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) => StudentReportDetailScreen(reportId: report.id),

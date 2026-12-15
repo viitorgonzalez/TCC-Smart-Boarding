@@ -2,11 +2,10 @@ import 'package:flutter/material.dart';
 import '../../../core/models/trip_type.dart';
 import '../../../core/widgets/initials_avatar.dart';
 import '../../../core/widgets/trip_type_chip.dart';
-import '../models/student_report_model.dart';
 
 /// Seções de exibição de relatório, comuns às telas do admin e do aluno.
 /// O que cada tela mostra é decidido nela (o admin vê o e-mail; o aluno vê
-/// os veículos propostos), não escondido aqui.
+/// o veículo proposto), não escondido aqui.
 
 class ReportInfoRow extends StatelessWidget {
   final String label;
@@ -105,39 +104,6 @@ class PassengerTile extends StatelessWidget {
       ),
       subtitle: subtitle == null ? null : Text(subtitle!),
       trailing: tripType != null ? TripTypeChip(tripType: tripType) : null,
-    );
-  }
-}
-
-class ProposedVehiclesCard extends StatelessWidget {
-  final List<ProposedVehicle> vehicles;
-  final int shortfall;
-  const ProposedVehiclesCard({
-    super.key,
-    required this.vehicles,
-    required this.shortfall,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Column(
-        children: [
-          if (vehicles.isEmpty)
-            const ListTile(title: Text('Nenhum veículo proposto.')),
-          for (final v in vehicles)
-            ListTile(
-              leading: const Icon(Icons.directions_bus_outlined),
-              title: Text(v.label),
-              trailing: Text('${v.capacity} lugares'),
-            ),
-          if (shortfall > 0)
-            ListTile(
-              leading: const Icon(Icons.warning_amber_outlined),
-              title: Text('Faltam $shortfall lugares na frota da rota.'),
-            ),
-        ],
-      ),
     );
   }
 }
