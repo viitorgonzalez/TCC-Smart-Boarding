@@ -78,6 +78,15 @@ void main() {
 
     // Cabeçalho como o da Figura 5.10b: nome da rota na barra e no cartão.
     expect(find.text('Rota Universitária'), findsNWidgets(2));
+    // Veículo proposto no cartão, logo abaixo de "Total de volta", no mesmo
+    // formato do "Transporte previsto" da lista de hoje.
+    expect(find.text('Veículo proposto: '), findsOneWidget);
+    expect(find.text('Van 01 · 15 lugares'), findsOneWidget);
+    expect(find.textContaining('sem lugar'), findsNothing);
+    expect(
+      tester.getTopLeft(find.text('Van 01 · 15 lugares')).dy,
+      greaterThan(tester.getTopLeft(find.text('Total de volta: ')).dy),
+    );
     expect(find.text('Ida e volta: 2'), findsOneWidget);
     expect(find.text('Só ida: 1'), findsOneWidget);
     expect(find.text('Só volta: 1'), findsOneWidget);
@@ -86,8 +95,7 @@ void main() {
     await tester.scrollUntilVisible(find.text('Davi Melo'), 200);
     expect(find.text('Ana Souza'), findsOneWidget);
     expect(find.byTooltip('Incluído pelo admin'), findsOneWidget);
-    await tester.scrollUntilVisible(find.textContaining('Van 01'), 200);
-    expect(find.textContaining('15 lugares'), findsOneWidget);
+    expect(find.text('Veículos propostos'), findsNothing);
   }
 
   // Caso 'detalhe não mostra e-mail' do teste 'relatórios do aluno: lista e detalhe'.

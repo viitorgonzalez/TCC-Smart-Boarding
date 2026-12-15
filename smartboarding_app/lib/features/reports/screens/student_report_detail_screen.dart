@@ -8,8 +8,9 @@ import '../services/report_service.dart';
 import '../widgets/report_sections.dart';
 
 /// Detalhe do relatório para o aluno (seção 5.1.10), no mesmo layout do
-/// detalhe do admin (Figura 5.10b): totais por direção, lista de inscritos
-/// (nome, direção, "Incluído pelo admin") e veículos propostos.
+/// detalhe do admin (Figura 5.10b): totais, veículo proposto (RF08, seção
+/// 4.7.2), por direção e lista de inscritos (nome, direção, "Incluído pelo
+/// admin").
 /// O backend já não manda e-mail; nada é escondido aqui.
 class StudentReportDetailScreen extends StatefulWidget {
   final String reportId;
@@ -93,6 +94,21 @@ class _Body extends StatelessWidget {
                   'Total de volta',
                   '${report.roundTrip + report.fromCampus}',
                 ),
+                ReportInfoRow(
+                  report.vehicles.length > 1
+                      ? 'Veículos propostos'
+                      : 'Veículo proposto',
+                  report.vehicles.isEmpty
+                      ? 'nenhum'
+                      : report.vehicles
+                            .map((v) => '${v.label} · ${v.capacity} lugares')
+                            .join('  +  '),
+                ),
+                if (report.capacityShortfall > 0)
+                  ReportInfoRow(
+                    'Passageiros sem lugar',
+                    '${report.capacityShortfall}',
+                  ),
               ],
             ),
           ),
@@ -119,11 +135,6 @@ class _Body extends StatelessWidget {
               tripType: p.tripType,
               addedByAdmin: p.addedByAdmin,
             ),
-        const ReportSectionTitle('Veículos propostos'),
-        ProposedVehiclesCard(
-          vehicles: report.vehicles,
-          shortfall: report.capacityShortfall,
-        ),
       ],
     );
   }
